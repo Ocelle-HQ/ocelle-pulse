@@ -20,11 +20,11 @@ import java.util.concurrent.TimeUnit;
 
 /** Serialize grant changes and authenticated reads over one store. */
 final class Supervised implements AutoCloseable {
-    private static final String PROJECT = "PULSE_PROJECT";
-    private static final String STORE = "PULSE_STORE";
-    private static final String RUN = "PULSE_RUN_DIR";
-    private static final String DATA = "PULSE_DATA_DIR";
-    private static final Set<String> SETTINGS = Set.of(PROJECT, STORE, RUN, DATA);
+    private static final String PROJECT_SETTING = "PULSE_PROJECT";
+    private static final String STORE_SETTING = "PULSE_STORE";
+    private static final String RUN_SETTING = "PULSE_RUN_DIR";
+    private static final String DATA_SETTING = "PULSE_DATA_DIR";
+    private static final Set<String> SETTINGS = Set.of(PROJECT_SETTING, STORE_SETTING, RUN_SETTING, DATA_SETTING);
     private final String project;
     private final ProjectStore store;
     private final Handoff handoff;
@@ -35,10 +35,10 @@ final class Supervised implements AutoCloseable {
     private Instant expiry;
     private byte[] current;
 
-    private Supervised(String project, ProjectStore store, Handoff handoff, InstantSource clock, Instant now) {
+    private Supervised(String project, ProjectStore store, Path runtime, InstantSource clock, Instant now) throws IOException {
         this.project = project;
         this.store = store;
-        this.handoff = handoff;
+        this.handoff = new Handoff(runtime);
         this.clock = clock;
         observed = now;
     }
@@ -57,13 +57,13 @@ final class Supervised implements AutoCloseable {
 
     static Supervised open(Map<String, String> env, InstantSource clock) {
         try {
-            String project = required(env, PROJECT);
+            String project = required(env, PROJECT_SETTING);
             if (!project.matches("[a-zA-Z0-9_-]{1,128}")) {
                 throw new IllegalArgumentException("Invalid project");
             }
-            String mode = required(env, STORE);
-            Path runtime = Path.of(required(env, RUN));
-            Path data = env.containsKey(DATA) ? Path.of(required(env, DATA)) : null;
+            String mode = required(env, STORE_SETTING);
+            Path runtime = Path.of(required(env, RUN_SETTING));
+            Path data = env.containsKey(DATA_SETTING) ? Path.of(required(env, DATA_SETTING)) : null;
             if ("sqlite".equals(mode) && data == null) {
                 throw new IllegalArgumentException("Missing data directory");
             }
@@ -79,8 +79,7 @@ final class Supervised implements AutoCloseable {
     private static Supervised start(String project, ProjectStore store, Path runtime, InstantSource clock,
                                     Instant now) throws IOException {
         try {
-            var files = new Handoff(runtime);
-            var host = new Supervised(project, store, files, clock, now);
+            var host = new Supervised(project, store, runtime, clock, now);
             return host.activate();
         } catch (IOException | RuntimeException failure) {
             store.close();
