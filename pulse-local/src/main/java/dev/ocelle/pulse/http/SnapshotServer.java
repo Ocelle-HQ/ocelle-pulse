@@ -16,10 +16,12 @@ import java.time.InstantSource;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /** One local listener issues one read grant for a project selected by the trusted host. */
 public final class SnapshotServer implements AutoCloseable {
     private static final String PATH = "/v2/presence";
+    private static final String EVENTS = PATH + "/events";
     private static final String LOOPBACK = "127.0.0.1";
     private final PresenceQueries queries;
     private final String project;
@@ -74,7 +76,8 @@ public final class SnapshotServer implements AutoCloseable {
         var response = exchange.getResponseHeaders();
         response.set("Cache-Control", "no-store");
         var uri = exchange.getRequestURI();
-        if (!PATH.equals(uri.getRawPath()) || uri.getRawQuery() != null) {
+        boolean events = EVENTS.equals(uri.getRawPath());
+        if ((!events && !PATH.equals(uri.getRawPath())) || uri.getRawQuery() != null) {
             exchange.sendResponseHeaders(404, -1);
             return;
         }
@@ -95,14 +98,21 @@ public final class SnapshotServer implements AutoCloseable {
             exchange.sendResponseHeaders(403, -1);
             return;
         }
-        byte[] body;
+        publish(exchange, now, events);
+    }
+
+    private void publish(HttpExchange exchange, Instant now, boolean events) throws IOException {
+        var response = exchange.getResponseHeaders();
+        Optional<byte[]> payload;
         try {
             var snapshot = queries.snapshot(project, now);
             if (!project.equals(snapshot.position().project())) {
                 exchange.sendResponseHeaders(403, -1);
                 return;
             }
-            body = json.encode(snapshot);
+            payload = events
+                    ? json.event(snapshot.position(), exchange.getRequestHeaders().getOrDefault("Last-Event-ID", List.of()))
+                    : Optional.of(json.encode(snapshot));
         } catch (RuntimeException unavailable) {
             exchange.sendResponseHeaders(503, -1);
             return;
@@ -112,7 +122,15 @@ public final class SnapshotServer implements AutoCloseable {
             exchange.sendResponseHeaders(401, -1);
             return;
         }
-        response.set("Content-Type", "application/json");
+        if (payload.isEmpty()) {
+            exchange.sendResponseHeaders(409, -1);
+            return;
+        }
+        if (events) {
+            response.set("Connection", "close");
+        }
+        response.set("Content-Type", events ? "text/event-stream" : "application/json");
+        byte[] body = payload.get();
         exchange.sendResponseHeaders(200, body.length);
         exchange.getResponseBody().write(body);
     }

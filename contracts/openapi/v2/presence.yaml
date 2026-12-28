@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ocelle Pulse local snapshot
-  version: 2.0.0
+  version: 2.1.0
   description: Read-only project snapshot for the trusted host. The unserved v1 draft used a boolean for assignment.
   license:
     name: European Union Public Licence 1.2
@@ -104,6 +104,53 @@ paths:
               schema: {type: string, const: GET}
         '503':
           description: Snapshot unavailable. No internal details are returned.
+  /v2/presence/events:
+    get:
+      operationId: readPresenceUpdate
+      summary: Check for a newer project snapshot and close after one server-sent frame
+      description: |
+        Send the cursor of the last applied snapshot. A comment means current.
+        A presence.changed.v2 event carries only the latest revision. Refetch the
+        snapshot on a newer revision or a 409. Wait at least 3000 ms before
+        reconnecting. Use the new snapshot cursor only after applying its contents.
+      security:
+        - localToken: []
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: true
+          description: Snapshot cursor for this listener, project and store generation. Valid up to two revisions behind.
+          schema: {type: string, pattern: '^[A-Za-z0-9_-]{43}$'}
+        - name: X-Pulse-Project
+          in: header
+          description: Optional assertion of the authorized project.
+          schema: {type: string, minLength: 1}
+      responses:
+        '200':
+          description: A finite UTF-8 SSE response. The connection closes after one frame.
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            text/event-stream:
+              schema: {type: string}
+              examples:
+                changed:
+                  value: "retry: 3000\nevent: presence.changed.v2\ndata: {\"revision\":2}\n\n"
+                current:
+                  value: "retry: 3000\n: current\n\n"
+        '401':
+          description: Missing, invalid, duplicate or expired bearer credential. Renew access through the host.
+        '403':
+          description: Project scope mismatch or duplicate project header.
+        '404':
+          description: Unknown path or unexpected query string.
+        '405':
+          description: Only GET is supported.
+        '409':
+          description: Absent, duplicate, foreign, invalid or expired cursor. Obtain a fresh authorized snapshot.
+        '503':
+          description: Snapshot unavailable. Back off before retrying.
 components:
   securitySchemes:
     localToken:
