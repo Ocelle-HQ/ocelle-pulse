@@ -1,0 +1,49 @@
+plugins {
+    id 'base'
+}
+allprojects {
+    group = 'dev.ocelle.pulse'
+    version = '0.1.0-SNAPSHOT'
+    repositories { mavenCentral() }
+}
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'jacoco'
+    dependencyLocking { lockAllConfigurations() }
+    java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
+    jacoco { toolVersion = '0.8.14' }
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.13.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testImplementation 'net.jqwik:jqwik:1.9.3'
+        testImplementation 'com.tngtech.archunit:archunit:1.4.1'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+    test {
+        useJUnitPlatform()
+        systemProperty 'jqwik.tries.default', providers.gradleProperty('tries').getOrElse('100')
+    }
+    jacocoTestReport {
+        dependsOn test
+        reports { xml.required = true }
+    }
+    jacocoTestCoverageVerification {
+        dependsOn jacocoTestReport
+        violationRules {
+            rule {
+                limit { counter = 'LINE'; minimum = 0.90 }
+                limit { counter = 'BRANCH'; minimum = 0.90 }
+            }
+        }
+    }
+    check.dependsOn jacocoTestCoverageVerification
+    tasks.withType(AbstractArchiveTask).configureEach {
+        preserveFileTimestamps = false
+        reproducibleFileOrder = true
+    }
+}
+tasks.register('validate', Exec) { commandLine 'python3', 'ci/validate.py' }
+tasks.register('verify') { dependsOn validate, subprojects.collect { it.tasks.check } }
+tasks.register('assure') { dependsOn verify, subprojects.collect { it.tasks.build } }
+tasks.register('deep') { dependsOn assure }
+check.dependsOn verify

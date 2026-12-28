@@ -44,3 +44,4 @@ build/
 .idea/
 *.iml
 .scannerwork/
+.jqwik-database*

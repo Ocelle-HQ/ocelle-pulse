@@ -1,0 +1,49 @@
+openapi: 3.1.0
+info:
+  title: Ocelle Pulse
+  version: 0.1.0
+  description: Draft local session snapshot for read-only clients.
+  license:
+    name: European Union Public Licence 1.2
+    identifier: EUPL-1.2
+servers:
+  - url: http://127.0.0.1:8787
+paths:
+  /v1/presence:
+    get:
+      operationId: listPresence
+      summary: Read observed sessions and the snapshot revision
+      security:
+        - localToken: []
+      responses:
+        '200':
+          description: Snapshot of the authorized scope
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [revision, sessions]
+                properties:
+                  revision: {type: integer, minimum: 0}
+                  sessions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Session'
+        '401':
+          description: Local authorization required
+components:
+  securitySchemes:
+    localToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Session:
+      type: object
+      additionalProperties: false
+      required: [sessionId, presence, activity, assigned]
+      properties:
+        sessionId: {type: string, minLength: 1}
+        presence: {type: string, enum: [online, unknown, ended]}
+        activity: {type: string, enum: [idle, busy, waiting_for_permission, unknown]}
+        assigned: {type: boolean}
