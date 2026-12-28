@@ -26,6 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Check workflow and OpenAPI compatibility
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: ci/check-tools.sh
       - name: Validate, test and verify coverage
         run: ./gradlew ${{ github.event.pull_request.draft && 'verify' || 'assure' }} --no-daemon
       - name: Write test summary
