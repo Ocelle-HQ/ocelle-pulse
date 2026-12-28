@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Local runtime observation v1",
+  "description": "One UTF-8 object, at most 2048 bytes. Unique property names. Encode integers without fractions or exponents. Present the local permit and expected position separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[0-9a-f]{32}$" }
+  },
+  "required": ["version", "project", "provider", "source", "sessionId", "incarnation", "eventId", "signal", "observedAt"],
+  "properties": {
+    "version": { "const": 1 },
+    "project": { "$ref": "#/$defs/id" },
+    "provider": { "$ref": "#/$defs/id" },
+    "source": { "$ref": "#/$defs/id" },
+    "sessionId": { "$ref": "#/$defs/id" },
+    "incarnation": { "$ref": "#/$defs/id" },
+    "eventId": { "$ref": "#/$defs/id" },
+    "signal": {
+      "type": "string",
+      "enum": ["START", "HEARTBEAT", "END", "IDLE", "BUSY", "ASSIGNED", "UNASSIGNED", "CLEAR", "PENDING"]
+    },
+    "observedAt": {
+      "description": "Unix time in milliseconds, from 1970 through 9999 UTC. Must be within the last 60 seconds inclusive.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 253402300799999
+    },
+    "sequence": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 }
+  }
+}
