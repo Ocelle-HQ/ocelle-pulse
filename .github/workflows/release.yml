@@ -43,7 +43,7 @@ jobs:
           tools/quarkus/rehearse.sh 915 --release
           read -r digest name < build/quarkus-distribution/SHA256SUMS
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          printf '### %s\n\nSource `%s` at `%s`\n\nSHA-256 `%s`\n' "$name" "$GITHUB_REF" "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf '### %s\n\nSource %s at %s\n\nSHA-256 %s\n' "$name" "$GITHUB_REF" "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         id: store
         with:
