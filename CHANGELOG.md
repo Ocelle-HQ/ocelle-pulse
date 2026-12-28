@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Supervisors can check project health and sample session counts privately (#42).** The host opens no additional listener and exports no telemetry by default. See the [health guide](docs/health.md).
+
 - **A trusted Quarkus integration can now connect Claude Code, Codex and Gemini to one supervised project (#41).** Each opt-in launch has revocable access. The supervisor can also resolve explicit Spec Kitty and Spec Kit links without changing work status.
 
 - **A supervisor can keep one Quarkus project open across read-grant renewals (#39).** The host can select memory or SQLite and revoke access on rotation or shutdown. The separate HTTP preview retains its 15-minute limit.

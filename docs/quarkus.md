@@ -4,6 +4,8 @@ A trusted Linux supervisor can keep one project open across credential renewals.
 Opt in to the v2 HTTP listener for authenticated snapshots and finite events.
 The [original local launcher](local-service.md) remains available separately.
 With no host settings the packaged process runs the original empty CDI probe.
+For [health checks and session counts](health.md), use a trusted in-process
+integration with the current read grant. Both work with the listener disabled.
 
 ## Run one supervised project
 

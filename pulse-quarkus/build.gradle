@@ -10,6 +10,10 @@ dependencies {
     implementation 'io.quarkus:quarkus-arc'
     implementation 'io.quarkus:quarkus-rest'
     implementation 'io.quarkus:quarkus-smallrye-openapi'
+    implementation 'io.smallrye:smallrye-health'
+    implementation 'io.micrometer:micrometer-core'
+    implementation 'io.opentelemetry:opentelemetry-api'
+    testImplementation 'io.opentelemetry:opentelemetry-sdk-testing'
     testImplementation testFixtures(project(':pulse-local'))
 }
 
