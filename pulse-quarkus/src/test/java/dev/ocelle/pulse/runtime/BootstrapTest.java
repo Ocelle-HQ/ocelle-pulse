@@ -16,7 +16,7 @@ class BootstrapTest {
         assertEquals(0, empty.availableCount());
         assertNotEquals(empty.position(), second.snapshot("bootstrap", Instant.EPOCH).position());
         var host = new Bootstrap(first);
-        host.start();
+        host.start(java.util.Map.of(), () -> Instant.EPOCH);
         host.stop();
     }
 }
