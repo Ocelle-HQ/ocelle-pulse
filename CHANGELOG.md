@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Windows supervisors can test inherited producer input independently of host startup (#69).** The [input adapter](docs/quarkus-bundle.md#optional-private-producer) now checks the Windows standard handle instead of looking for Linux procfs. Packaged Windows startup remains under verification in #66.
+
 - **Operators can compare the runtime and tools used in native and OCI rehearsals (#60).** Earlier reports left the full harness revision uncertain. The [manual evidence guide](tools/evidence/README.md) records both revisions and checks their input fingerprints.
 
 - **Linux operators can rehearse a supervised JVM upgrade and rollback before release (#15).** The preview tested two copies of one build. The [release workflow](docs/release.md) now checks two versions and requires approval before signing and publishing the tested ZIP.
