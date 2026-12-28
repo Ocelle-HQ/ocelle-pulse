@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Hosts can opt in to Claude Code activity updates (#9).** The hook forwards a session pseudonym and a verified event name. A finished turn cannot establish that the agent is free.
+
 - **Local producers can now submit authenticated session observations (#8).** The in-process adapter rejects unrecognized metadata before storage and allows a producer to retry without creating another revision.
 
 - **Hosts can now distinguish current Spec Kitty claims from past implementers (#12).** Only fresh evidence linking a work package to one live session confirms an association.
