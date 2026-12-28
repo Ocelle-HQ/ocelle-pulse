@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: EUPL-1.2
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+RUN install -d -m 0700 -o 10001 -g 10001 /proof
+COPY --chmod=u=rwX,go=rX *.py /client/
+USER 10001:10001
+ENTRYPOINT ["python3","-B","-u","/client/client.py"]

@@ -4,6 +4,8 @@
 
 - **Studio integrators can rehearse the packaged Quarkus service offline (#43).** The new [JVM rehearsal](docs/quarkus-bundle.md) verifies the archive, drives ten sessions through a private pipe and checks grant renewal and restart. The preview remains available.
 
+- **Standalone operators can test Pulse in a private container namespace (#45).** The [rootless Docker rehearsal](docs/oci.md) checks authenticated loopback access, SQLite recovery and image rollback without publishing a port.
+
 - **Supervisors can check project health and sample session counts privately (#42).** The host opens no additional listener and exports no telemetry by default. See the [health guide](docs/health.md).
 
 - **A trusted Quarkus integration can now connect Claude Code, Codex and Gemini to one supervised project (#41).** Each opt-in launch has revocable access. The supervisor can also resolve explicit Spec Kitty and Spec Kit links without changing work status.
