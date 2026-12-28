@@ -3,13 +3,15 @@
 Use the candidate to check Studio's side of the process boundary on Linux x64.
 The client is a test harness with synthetic records. No Studio installation,
 real account or external collector is needed. Keep this rehearsal separate
-from [the preview distribution](distribution.md). Neither archive is a
-published release.
+from [the preview distribution](distribution.md). For a signed download follow
+the [release guide](release.md). Relative links in this guide refer to the
+trusted source checkout at the revision recorded in SOURCE.
 
 ## Build from a trusted checkout
 
-Use a clean checkout, JDK 25, Python 3, Bash, GNU coreutils, iproute2 and
-Linux user and network namespaces. Use a private working directory. Prime
+Use a clean checkout, JDK 25, Python 3.10+ with PyYAML, Bash, GNU
+coreutils, iproute2 and Linux user and network namespaces. The release
+rollback drill also requires Python SQLite 3.37+ for STRICT tables. Use a private working directory. Prime
 the Gradle wrapper, dependencies and verification inputs while online.
 
 ```sh

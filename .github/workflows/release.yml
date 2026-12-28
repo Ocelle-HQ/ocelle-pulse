@@ -1,33 +1,89 @@
-name: Release rehearsal
+name: Quarkus release
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        type: boolean
+        description: Request approval to publish from the existing v0.1.0 tag
+        default: false
 permissions:
   contents: read
+concurrency:
+  group: pulse-release
+  cancel-in-progress: false
 jobs:
-  reproduce:
+  rehearse:
+    if: >-
+      github.repository == 'Ocelle-HQ/ocelle-pulse' &&
+      ((!inputs.publish && github.ref == 'refs/heads/main') ||
+       (inputs.publish && github.ref == 'refs/tags/v0.1.0' && github.run_attempt == '1'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
+    outputs:
+      digest: ${{ steps.check.outputs.digest }}
+      artifact: ${{ steps.store.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Require the reviewed main revision
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-      - name: Check main ancestry for tagged candidates
-        if: github.ref_type == 'tag'
-        run: git merge-base --is-ancestor HEAD origin/main
-      - name: Rehearse the offline JVM distribution twice
-        run: tools/release/rehearse.sh
-      - name: Retain tagged rehearsal evidence
-        if: github.ref_type == 'tag'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Prime dependencies and test the release version
+        run: ./gradlew clean assure :pulse-local:stageRuntime -PpulseVersion=0.1.0 --max-workers=2
+      - name: Rebuild twice and exercise offline upgrade, rollback and renewal
+        id: check
+        run: |
+          tools/quarkus/rehearse.sh 915 --release
+          read -r digest name < build/quarkus-distribution/SHA256SUMS
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          printf '### %s\n\nSource %s at %s\n\nSHA-256 %s\n' "$name" "$GITHUB_REF" "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        id: store
         with:
-          name: pulse-rehearsal-${{ github.sha }}
-          path: build/distribution/
+          name: pulse-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/quarkus-distribution/
           if-no-files-found: error
           retention-days: 3
+  publish:
+    needs: rehearse
+    if: inputs.publish && github.ref == 'refs/tags/v0.1.0' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+      attestations: write
+      id-token: write
+    env:
+      DIGEST: ${{ needs.rehearse.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          artifact-ids: ${{ needs.rehearse.outputs.artifact }}
+          merge-multiple: true
+          path: candidate
+      - name: Verify the approval, current refs and tested bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/quarkus/candidate.py candidate "$DIGEST" "$GITHUB_SHA" --authorize
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        id: sign
+        with:
+          subject-path: candidate/*.zip
+          create-storage-record: false
+      - name: Verify staged assets before publication and download again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.sign.outputs.bundle-path }}
+        run: bash tools/release/publish.sh

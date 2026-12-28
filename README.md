@@ -4,7 +4,7 @@ Pulse is a local-first service for observing coding agent sessions. It aims to a
 
 ## Status
 
-The public Java 25 build supports [authenticated local snapshots](docs/snapshot.md) and [revision notifications](docs/live-updates.md). Try the [ten-session office example](examples/office/README.md) with `./gradlew :pulse-local:officeDemo`. On Linux, [rehearse a JVM installation](docs/distribution.md) and [start a local service](docs/local-service.md). These are development builds. The [project charter](.kittify/charter/charter.md) records the boundaries for contributors.
+The public Java 25 build supports [authenticated local snapshots](docs/snapshot.md) and [revision notifications](docs/live-updates.md). Try the [ten-session office example](examples/office/README.md) with `./gradlew :pulse-local:officeDemo`. On Linux x64, [verify and run the supervised Quarkus service](docs/release.md) or [rehearse the bounded preview](docs/distribution.md). The [project charter](.kittify/charter/charter.md) records the boundaries for contributors.
 
 ## Development
 
@@ -34,4 +34,4 @@ Use standard public runners. Set a metered Actions spending limit in billing whe
 
 Import the public project into SonarQube Cloud, confirm the organisation and project keys in `sonar-project.properties`, disable automatic analysis for CI scanning, and establish the main baseline. Configure a new-code gate with zero issues, all security hotspots reviewed, coverage at least 90% and duplication at most 3%. Set the Actions secret `SONAR_TOKEN` and variable `SONAR_ENABLED=true`. Limit write access to trusted maintainers. Require the latest verify check and review on main. Draft verification omits the remote analysis. Missing promotion evidence fails the ready build. Fork PRs run without credentials. A maintainer must review and carry a fork change onto a trusted branch for promotion. Never run untrusted code with tokens.
 
-The weekly portability job skips previously successful revisions. The read-only tag workflow rehearses reproducibility and keeps a short-lived candidate. It cannot publish a production release. The [expiry mutation diagnostic](tools/mutation/README.md) runs separately.
+The weekly portability job skips previously successful revisions. The manual [release workflow](docs/release.md) rehearses on main. Publication requires a reviewed tag and environment approval. The [expiry mutation diagnostic](tools/mutation/README.md) runs separately.
