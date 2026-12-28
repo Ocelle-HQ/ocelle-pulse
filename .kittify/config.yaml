@@ -1,0 +1,19 @@
+project:
+  uuid: 6266841c-a20a-48cc-8506-c9f102086ee8
+  slug: ocelle-pulse
+  node_id: 536f33e50228
+  build_id: 1ed946bd-cf01-56cb-a71d-cd8920dedc14
+mission_type_activations:
+- software-dev
+- documentation
+- research
+- plan
+vcs:
+  type: git
+agents:
+  available:
+  - codex
+  - claude
+  auto_commit: true
+  lint_on_edit: false
+charter: .kittify/charter/charter.yaml
