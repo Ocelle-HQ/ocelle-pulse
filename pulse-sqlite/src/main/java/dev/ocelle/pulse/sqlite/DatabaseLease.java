@@ -38,6 +38,7 @@ final class DatabaseLease implements AutoCloseable {
         this.directory = directory;
         this.marker = marker;
         this.lock = lock;
+        directory.verify();
         marker.verify();
         checkSidecars();
         database = file(directory.path().resolve("presence.db"), marker.identity());

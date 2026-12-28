@@ -68,6 +68,17 @@ class DatabaseLeaseTest {
     }
 
     @Test
+    void rechecksDirectoryAfterLockBeforeInitializingTheDatabase() throws IOException {
+        var reads = new java.util.concurrent.atomic.AtomicInteger();
+        DatabaseLease.Identity changed = path -> Integer.toString(reads.incrementAndGet());
+        assertThrows(IOException.class, () -> DatabaseLease.acquire(home, changed, DatabaseLeaseTest::identity));
+        assertTrue(Files.notExists(home.resolve("presence.db")));
+        try (var next = acquire()) {
+            next.verify();
+        }
+    }
+
+    @Test
     void checksSidecarsBeforeCreatingTheDatabaseAndBeforeReuse() throws IOException {
         var journal = Files.createSymbolicLink(home.resolve("presence.db-journal"), home.resolve("missing"));
         assertThrows(IOException.class, this::acquire);
