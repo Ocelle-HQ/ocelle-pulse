@@ -112,6 +112,19 @@ class CodexPipeTest {
     }
 
     @Test
+    void shutdownRevokesAQueuedReaderBeforeItCanDrainThePipe() {
+        var scope = new Scope(PROJECT, "636f6465780000000000000000000000", SOURCE);
+        var input = pipe(START + BUSY);
+        Runnable pending;
+        try (var host = Supervised.open(settings(), () -> now)) {
+            pending = host.bindPipe(scope, input);
+        }
+        pending.run();
+        assertEquals(BUSY.length(), input.available());
+        assertFalse(Files.exists(home.resolve("run")));
+    }
+
+    @Test
     void readRotationCannotRenewProducer() throws IOException {
         var scope = new Scope(PROJECT, "636f6465780000000000000000000000", SOURCE);
         try (var host = Supervised.open(settings(), () -> now)) {
