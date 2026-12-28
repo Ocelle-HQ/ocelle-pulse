@@ -4,6 +4,8 @@
 
 - **Local producers can now submit authenticated session observations (#8).** The in-process adapter rejects unrecognized metadata before storage and allows a producer to retry without creating another revision.
 
+- **Hosts can now distinguish current Spec Kitty claims from past implementers (#12).** Only fresh evidence linking a work package to one live session confirms an association.
+
 - **Pulse now counts only sessions with fresh evidence that they are available (#3).** An idle session can still hold work or wait for permission. Either condition keeps it out of the available count, as does a missing or expired signal.
 
 - **Local presence now survives a restart with SQLite (#5).** Reopening a store keeps the last committed revision and rechecks expiry before reporting availability.

@@ -1,0 +1,12 @@
+{
+  "mission_slug": "example-01ABCDE1",
+  "total_wps": 1,
+  "work_packages": [
+    {
+      "id": "WP01",
+      "lane": "done",
+      "agent": "synthetic",
+      "resolved_role": "reviewer"
+    }
+  ]
+}
