@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: EUPL-1.2
 package dev.ocelle.pulse.runtime;
 
+import dev.ocelle.pulse.application.Presence;
 import dev.ocelle.pulse.application.Snapshot;
+import dev.ocelle.pulse.claude.ClaudeHooks;
+import dev.ocelle.pulse.codex.CodexHooks;
+import dev.ocelle.pulse.gemini.GeminiHooks;
+import dev.ocelle.pulse.ingest.HookBridge;
+import dev.ocelle.pulse.ingest.LocalObservations.Result;
+import dev.ocelle.pulse.ingest.LocalObservations.Scope;
+import dev.ocelle.pulse.ingest.LocalObservations;
+import dev.ocelle.pulse.kitty.KittyClaims;
+import dev.ocelle.pulse.runtime.SupervisedProducers.Fact;
+import dev.ocelle.pulse.runtime.SupervisedProducers.Launch;
+import dev.ocelle.pulse.runtime.SupervisedProducers.Provider;
+import dev.ocelle.pulse.speckit.SpecKitLinks;
 import dev.ocelle.pulse.sqlite.ProjectStore;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -11,9 +24,12 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
+import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -123,13 +139,92 @@ final class Supervised implements AutoCloseable {
         }
     }
 
+    /** Only the trusted supervisor creates a binding. The producer receives this handle alone. */
+    synchronized Launch connect(Provider provider, Scope scope, Instant expires) {
+        Instant at = now();
+        if (current == null || !project.equals(scope.project()) || !at.isBefore(expires)
+                || expires.isAfter(at.plusSeconds(120))) {
+            throw new SecurityException("Producer access denied");
+        }
+        InstantSource hostClock = this::now;
+        var binding = LocalObservations.open(new Presence(store), hostClock.withZone(ZoneOffset.UTC), scope, expires);
+        return new Producer(provider, new HookBridge(binding, scope));
+    }
+
+    private final class Producer implements Launch {
+        private final String incarnation = UUID.randomUUID().toString().replace("-", "");
+        private final Provider provider;
+        private HookBridge bridge;
+
+        private Producer(Provider provider, HookBridge bridge) {
+            this.provider = Objects.requireNonNull(provider);
+            this.bridge = bridge;
+        }
+
+        @Override
+        public String incarnation() {
+            return incarnation;
+        }
+
+        private boolean admitted(HookBridge.Stamp stamp) {
+            return current != null && bridge != null && stamp != null && incarnation.equals(stamp.incarnation());
+        }
+
+        @Override
+        public Result submit(Snapshot.Position expected, HookBridge.Stamp stamp, String frame) {
+            synchronized (Supervised.this) {
+                if (!admitted(stamp)) {
+                    return Result.UNAUTHORIZED;
+                }
+                return switch (provider) {
+                    case CLAUDE -> new ClaudeHooks(bridge).submit(expected, stamp, frame);
+                    case CODEX -> new CodexHooks(bridge).submit(expected, stamp, frame);
+                    case GEMINI -> new GeminiHooks(bridge).submit(expected, stamp, frame);
+                };
+            }
+        }
+
+        @Override
+        public Result observe(Snapshot.Position expected, HookBridge.Stamp stamp, String sessionId, Fact fact) {
+            synchronized (Supervised.this) {
+                if (!admitted(stamp)) {
+                    return Result.UNAUTHORIZED;
+                }
+                return bridge.submit(expected, stamp, sessionId, fact.signal);
+            }
+        }
+
+        @Override
+        public void close() {
+            synchronized (Supervised.this) {
+                bridge = null;
+            }
+        }
+    }
+
+    synchronized KittyClaims.Link claim(String token, KittyClaims.Work work, KittyClaims.Report report) {
+        authorize(token);
+        var binding = KittyClaims.open(project, expiry, this::now, new Presence(store), ignored -> report);
+        return binding.endpoint().query(binding.permit(), work);
+    }
+
+    synchronized SpecKitLinks.Link task(String token, SpecKitLinks.Task task, SpecKitLinks.Input input) {
+        authorize(token);
+        var binding = SpecKitLinks.open(project, expiry, this::now, new Presence(store), ignored -> input);
+        return binding.query().resolve(binding.permit(), task);
+    }
+
     synchronized Snapshot read(String token) {
+        return store.reconcile(project, authorize(token));
+    }
+
+    private Instant authorize(String token) {
         Instant at = now();
         if (current == null || !at.isBefore(expiry) || token == null || token.length() != current.length
                 || !MessageDigest.isEqual(current, token.getBytes(StandardCharsets.UTF_8))) {
             throw new SecurityException("Access denied");
         }
-        return store.reconcile(project, at);
+        return at;
     }
 
     @Override

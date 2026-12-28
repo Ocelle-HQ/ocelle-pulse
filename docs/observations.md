@@ -1,5 +1,7 @@
 # Submit a local runtime observation
 
+For the long-running Quarkus service, use the [supervised producer integration](supervised-producers.md) to revoke access on disconnect. The direct bindings below remain available to independent Java hosts.
+
 A trusted Java host explicitly opts in a producer with `LocalObservations.open(commands, clock, scope, expiresAt)`. Pass a host-controlled clock, an absolute permit expiry and a `LocalObservations.Scope` containing the authorised project, provider and source. Keep command and query ports in the host. A producer receives only its own endpoint, permit and expected project position.
 
 The permit is an opaque in-process object. Only the exact instance created for this binding authorises submission, up to but excluding its expiry instant. Opening another binding creates an independent permit. Disconnecting does not revoke a retained permit. Keep lifetimes short and stop issuing bindings when collection ends. Keep permits out of storage, diagnostics, URLs and webviews. This adapter assumes trusted code in the host process. It opens no listener and grants no read access.
