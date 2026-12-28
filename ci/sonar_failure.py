@@ -9,7 +9,8 @@ from urllib.request import Request, urlopen
 
 def read(endpoint, **params):
     url = 'https://sonarcloud.io/api/' + endpoint + '?' + urlencode(params)
-    request = Request(url, headers={'Authorization': 'Bearer ' + os.environ['SONAR_TOKEN']})
+    request = Request(url)
+    request.add_unredirected_header('Authorization', 'Bearer ' + os.environ['SONAR_TOKEN'])
     with urlopen(request, timeout=15) as response:
         return json.load(response)
 

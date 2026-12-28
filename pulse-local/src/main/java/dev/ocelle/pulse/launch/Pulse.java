@@ -43,96 +43,88 @@ public final class Pulse implements AutoCloseable {
         }
     }
 
-    private final RunFiles files;
-    private final SnapshotServer server;
-    private final ClaudeReceiver receiver;
+    private RunFiles files;
+    private SnapshotServer server;
+    private ClaudeReceiver receiver;
 
-    private Pulse(RunFiles files, SnapshotServer server, ClaudeReceiver receiver) {
-        this.files = files;
-        this.server = server;
-        this.receiver = receiver;
-    }
+    private Pulse() {}
 
     static String id() {
         return UUID.randomUUID().toString().replace("-", "");
     }
 
     static Pulse start(Options options) throws IOException, GeneralSecurityException {
+        var service = new Pulse();
+        try {
+            service.open(options);
+            return service;
+        } catch (IOException | GeneralSecurityException | RuntimeException error) {
+            service.close();
+            throw error;
+        }
+    }
+
+    private void open(Options options) throws IOException, GeneralSecurityException {
         var clock = Clock.systemUTC();
         var expiry = clock.instant().plusSeconds(options.seconds());
         var presence = new Presence(new MemoryStore(Duration.ofMinutes(1)));
         var project = id();
-        var files = new RunFiles(options.directory());
-        SnapshotServer server = null;
-        ClaudeReceiver receiver = null;
-        try {
-            server = new SnapshotServer((scope, ignored) -> {
-                synchronized (presence) {
-                    return presence.snapshot(scope, clock.instant());
-                }
-            }, project, expiry, clock);
-            if (options.claude()) {
-                receiver = new ClaudeReceiver(presence, clock, project, expiry, options.directory(), files);
+        files = new RunFiles(options.directory());
+        server = new SnapshotServer((scope, ignored) -> {
+            synchronized (presence) {
+                return presence.snapshot(scope, clock.instant());
             }
-            files.publish(server);
-            return new Pulse(files, server, receiver);
-        } catch (IOException | GeneralSecurityException | RuntimeException failure) {
-            new Pulse(files, server, receiver).close();
-            throw failure;
+        }, project, expiry, clock);
+        if (options.claude()) {
+            receiver = new ClaudeReceiver(presence, clock, project, expiry, options.directory(), files);
         }
+        files.publish(server);
     }
 
     @Override
     public synchronized void close() {
         if (receiver != null) {
             receiver.close();
+            receiver = null;
         }
         if (server != null) {
             server.close();
+            server = null;
         }
-        files.close();
+        if (files != null) {
+            files.close();
+            files = null;
+        }
     }
 
-    /** Serialize shutdown with handoff creation so a signal cannot orphan the grant. */
-    private static final class Launch implements AutoCloseable {
-        private Pulse service;
-
-        synchronized void open(Options options) throws IOException, GeneralSecurityException {
-            service = start(options);
-        }
-
-        @Override
-        public synchronized void close() {
-            if (service != null) {
-                service.close();
-                service = null;
-            }
+    private synchronized Thread launch(Options options) throws IOException, GeneralSecurityException {
+        // Shutdown must wait until the grant is either published or rolled back.
+        var shutdown = Thread.ofPlatform().unstarted(this::close);
+        Runtime.getRuntime().addShutdownHook(shutdown);
+        try {
+            open(options);
+            return shutdown;
+        } catch (IOException | GeneralSecurityException | RuntimeException failure) {
+            close();
+            Runtime.getRuntime().removeShutdownHook(shutdown);
+            throw failure;
         }
     }
 
     public static void main(String[] args) {
-        try {
+        Thread shutdown = null;
+        try (var service = new Pulse()) {
             var options = Options.parse(args);
-            var launch = new Launch();
-            var shutdown = Thread.ofPlatform().unstarted(launch::close);
-            synchronized (launch) {
-                Runtime.getRuntime().addShutdownHook(shutdown);
-                try {
-                    launch.open(options);
-                } catch (IOException | GeneralSecurityException | RuntimeException error) {
-                    Runtime.getRuntime().removeShutdownHook(shutdown);
-                    throw error;
-                }
-            }
-            try (launch) {
-                Thread.sleep(Duration.ofSeconds(options.seconds()));
-            } finally {
-                Runtime.getRuntime().removeShutdownHook(shutdown);
-            }
+            shutdown = service.launch(options);
+            Thread.sleep(Duration.ofSeconds(options.seconds()));
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
         } catch (IOException | GeneralSecurityException | RuntimeException failure) {
             throw new IllegalStateException("Cannot launch local service. Usage " + USAGE);
+        } finally {
+            if (shutdown != null) {
+                Runtime.getRuntime().removeShutdownHook(shutdown);
+            }
         }
     }
 }
