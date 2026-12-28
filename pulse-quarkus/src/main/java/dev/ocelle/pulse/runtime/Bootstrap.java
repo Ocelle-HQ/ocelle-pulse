@@ -5,6 +5,7 @@ import dev.ocelle.pulse.application.Presence;
 import dev.ocelle.pulse.application.PresenceQueries;
 import dev.ocelle.pulse.application.Snapshot;
 import dev.ocelle.pulse.memory.MemoryStore;
+import io.quarkus.runtime.Quarkus;
 import io.quarkus.runtime.Shutdown;
 import io.quarkus.runtime.Startup;
 import io.smallrye.common.annotation.Identifier;
@@ -43,6 +44,9 @@ class Bootstrap {
     synchronized void start(Map<String, String> env, InstantSource clock) {
         if (Supervised.configured(env)) {
             host = Supervised.open(env, clock);
+            if (java.io.File.separatorChar == '\\') {
+                host.watchForStop(Quarkus::asyncExit);
+            }
             LOG.info("Pulse supervised ready");
             return;
         }

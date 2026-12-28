@@ -34,6 +34,7 @@ import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
 
 /** Serialize grant changes and authenticated reads over one store. */
 final class Supervised implements AutoCloseable {
@@ -54,6 +55,7 @@ final class Supervised implements AutoCloseable {
     private byte[] current;
     private long pipeSequence;
     private boolean pipeBound;
+    private IntConsumer desktopExit;
 
     private Supervised(String project, ProjectStore store, Path runtime, InstantSource clock, Instant now) throws IOException {
         this.project = project;
@@ -123,6 +125,35 @@ final class Supervised implements AutoCloseable {
         }
     }
 
+    synchronized void watchForStop(IntConsumer exit) {
+        try {
+            handoff.armStop();
+            desktopExit = exit;
+            timer.scheduleWithFixedDelay(this::checkStop, 1, 1, TimeUnit.SECONDS);
+        } catch (IOException | RuntimeException failure) {
+            close();
+            throw new IllegalStateException("Cannot start Pulse host");
+        }
+    }
+
+    synchronized void checkStop() {
+        if (!timer.isShutdown() && handoff.stopRequested()) {
+            stopDesktop(0);
+        }
+    }
+
+    private void stopDesktop(int status) {
+        int result = 1;
+        try {
+            close();
+            result = status;
+        } finally {
+            if (desktopExit != null) {
+                desktopExit.accept(result);
+            }
+        }
+    }
+
     synchronized Runnable bindPipe(Scope scope, InputStream input) {
         if (pipeBound) {
             throw new IllegalStateException("Producer already bound");
@@ -169,7 +200,7 @@ final class Supervised implements AutoCloseable {
             handoff.publish(token);
             current = token;
         } catch (IOException | RuntimeException failure) {
-            close();
+            stopDesktop(1);
             throw new IllegalStateException("Cannot refresh Pulse grant");
         }
     }
@@ -266,9 +297,12 @@ final class Supervised implements AutoCloseable {
     public synchronized void close() {
         if (!timer.isShutdown()) {
             current = null;
-            timer.shutdownNow();
-            store.close();
-            handoff.close();
+            timer.shutdown();
+            try {
+                store.close();
+            } finally {
+                handoff.close();
+            }
         }
     }
 }

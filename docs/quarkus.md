@@ -1,4 +1,4 @@
-# Check the Quarkus host on Linux
+# Check the Quarkus host
 
 A trusted Linux supervisor can keep one project open across credential renewals.
 Opt in to the v2 HTTP listener for authenticated snapshots and finite events.
@@ -40,6 +40,33 @@ instance. Normal shutdown revokes access and removes the private handoff.
 After an abrupt exit, confirm the old process has stopped and use a fresh
 runtime directory. Never reuse a stale token. Remove only your own abandoned
 handoff files. To return to the original probe, omit all host variables.
+
+## Verify a Windows desktop launch
+
+Native Windows x64 support is awaiting [packaged verification](https://github.com/Ocelle-HQ/ocelle-pulse/issues/70).
+Use a standard user, Java 25 with `--enable-native-access=ALL-UNNAMED`
+and a local fixed NTFS drive. Start with `PULSE_STORE=memory`, no producer
+settings and a new `PULSE_RUN_DIR` under a trusted, private parent. The
+owner must be the current user with full control inherited by both files
+and directories. Only SYSTEM and built-in Administrators may also have
+access. Keep ancestors under trusted control. Avoid aliases and junctions.
+
+Wait for production startup and the private `keep.running` and `read.token`
+files. If using HTTP, follow the listener checks below. Open the grant with
+read, write and delete sharing and close it promptly. Reopen for each read.
+If a reader temporarily blocks atomic replacement, Pulse retries up to 40
+times at 50 ms intervals. Persistent failure revokes access and requests
+a nonzero exit. Never update the grant in place.
+
+For a graceful stop, close all readers and delete only `keep.running` in
+this launch's directory. The host checks once per second, revokes grants,
+closes the store and requests Quarkus shutdown. Wait up to ten seconds for
+exit code zero, a `Pulse stopped` message and removal of the runtime directory.
+This mechanism uses neither a console nor stdin. It is absent from the probe.
+
+Forced process termination can bypass cleanup. Confirm exit, use a fresh
+runtime directory and remove only verified remnants of your own launch.
+Do not reuse an old grant or delete entries whose ownership is uncertain.
 
 ## Enable the supervised HTTP listener
 

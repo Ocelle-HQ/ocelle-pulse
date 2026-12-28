@@ -18,6 +18,8 @@
 
 - **A trusted Quarkus integration can now connect Claude Code, Codex and Gemini to one supervised project (#41).** Each opt-in launch has revocable access. The supervisor can also resolve explicit Spec Kitty and Spec Kit links without changing work status.
 
+- **Windows desktop supervisors can request a graceful stop without a console (#67).** Previous launches failed the POSIX permission check. The [desktop handoff](docs/quarkus.md#verify-a-windows-desktop-launch) checks NTFS ownership and permissions before writing credentials. Packaged Windows verification remains open in #70.
+
 - **A supervisor can keep one Quarkus project open across read-grant renewals (#39).** The host can select memory or SQLite and revoke access on rotation or shutdown. The separate HTTP preview retains its 15-minute limit.
 
 - **Hosts can select memory or SQLite for one authorized project (store-selection, #37).** The new closeable store checks the selected project at startup and stops on storage errors. The preview launcher keeps its in-memory behavior.
