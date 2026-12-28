@@ -7,10 +7,14 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from release.archive_names import validate_names
+
 REPO = "https://github.com/Ocelle-HQ/ocelle-pulse"
 DEPENDENCIES = "quarkus-app-dependencies.txt"
 GENERATED = "quarkus/generated-bytecode.jar"
@@ -189,9 +193,7 @@ def verify(artifact, digest, commit, extract=None):
         raise ValueError("Provenance does not match artifact and source")
     with ZipFile(BytesIO(raw)) as archive:
         names = archive.namelist()
-        if len(set(names)) != len(names) or any(
-                n.startswith("/") or "\\" in n or ".." in Path(n).parts or str(Path(n)) != n for n in names):
-            raise ValueError("Invalid archive paths")
+        validate_names(names)
         files = {name: archive.read(name) for name in names}
     if files.get("SOURCE") != f"{REPO}/tree/{commit}\n".encode():
         raise ValueError("Wrong source revision")

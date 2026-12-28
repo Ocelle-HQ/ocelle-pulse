@@ -47,3 +47,5 @@
 - **Hosts can now look up a Spec Kit task by feature and project (#13).** Checkbox state alone cannot establish ownership or change session liveness.
 
 - **The office example now shows ten agents moving between busy and available states (#14).** Run the demo without installing workflow CLIs to see how a reconnect changes the available count.
+
+- **Linux operators can use the same ZIP naming rules for both JVM bundles (#61).** The [preview verifier](docs/distribution.md) previously accepted some alternate spellings. Both verifiers now require unique, canonical relative file names before extraction.

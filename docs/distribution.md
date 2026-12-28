@@ -12,6 +12,8 @@ The rehearsal runs assurance and creates a JVM ZIP twice. Both the archive SHA-2
 
 The output in `build/distribution` contains an archive named for its Gradle version and commit prefix, SHA256SUMS and an unsigned in-toto statement linking the digest to the source revision. The archive includes a CycloneDX inventory of JVM libraries, EUPL-1.2 text, Jackson notices, a source link, the optional Claude Code hooks and usage guides. Supply Java and Python separately. No database or inference runtime is bundled.
 
+The preview and [supervised JVM bundle](quarkus-bundle.md) both require unique relative POSIX file names. Use a single forward slash between components. Both verifiers reject empty components, dot and dot-dot components, backslashes and directory entries before extraction. They never rewrite member names.
+
 Obtain the expected digest and full commit ID from a trusted source independent of the download. For a rehearsal use the output of your own clean build. An unsigned statement and checksum from the same untrusted directory cannot establish publisher identity. From the corresponding trusted source checkout on Linux run the following with the archive path and verification values already set.
 
 ```sh
