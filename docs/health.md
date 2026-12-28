@@ -40,6 +40,18 @@ rotation, expiry or shutdown revokes the old handle. On storage failure,
 stop routing work and check the private data directory before retrying.
 Never fall back silently to an empty store.
 
+## When a second SQLite writer runs ahead
+
+If another writer saves a future evaluation time for the same project,
+an authorized probe reports readiness DOWN even if the file is accessible.
+Stopping that writer prevents further advances. The saved time persists,
+so restarting Pulse before the clock catches up can fail at startup.
+
+Check the writers' clocks and stop routing reads. Once the host clock
+reaches the saved time, retry with a current grant. If the host stopped,
+start it again and open a fresh probe. Resume reads only when readiness
+returns UP. See [SQLite clock recovery](sqlite.md#clock-recovery).
+
 ## Opt in to local measurements
 
 Inject `dev.ocelle.pulse.runtime.HostTelemetry` in the same trusted process.

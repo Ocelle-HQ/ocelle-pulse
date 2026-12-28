@@ -45,6 +45,21 @@ Purging a terminal marker records one time watermark per project, without retain
 
 Producers must never reuse a terminated incarnation, including after its terminal marker is purged. Replaying an original observation outside the replay period fails admission. After purge the adapter cannot distinguish a newly timestamped observation bearing a reused ID from a new session. Logical deletion does not securely erase a disk or a backup.
 
+## Clock recovery
+
+All writers for a project share its last committed evaluation time. A
+second writer with a clock far ahead can move that time into the future,
+even through a snapshot read. SQLite retains it across process restarts.
+The adapter rejects earlier evaluations, including the initial check
+when opening the project. Correcting the fast writer's clock alone leaves
+the stored time unchanged.
+
+Stop the affected writer and correct its clock. Retry when the host clock
+reaches or passes the stored evaluation time. If the wait is unacceptable,
+follow the [backup recovery procedure](#upgrade-backup-and-recovery) with
+a known-good backup and account for changes since that backup. Do not edit
+checkpoint timestamps or advance the system clock to force expiry.
+
 ## Upgrade, backup and recovery
 
 1. Stop other clients before upgrade. Use the SQLite CLI's `.backup` command to copy the database to a separate private file. Run `PRAGMA integrity_check` on that copy and require `ok`. Avoid copying a live database file on its own.
