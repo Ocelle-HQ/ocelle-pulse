@@ -29,3 +29,7 @@ tasks.register('officeDemo', JavaExec) {
     classpath = sourceSets.test.output + sourceSets.main.runtimeClasspath
     mainClass = 'dev.ocelle.pulse.example.OfficeDemo'
 }
+
+test {
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+}

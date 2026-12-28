@@ -9,10 +9,6 @@ import java.nio.file.Path;
 public final class WindowsFiles {
     private WindowsFiles() {}
 
-    public static void requireDirectory(Path path) throws IOException {
-        directoryId(path);
-    }
-
     public static String directoryId(Path path) throws IOException {
         return inspect(path, true);
     }
