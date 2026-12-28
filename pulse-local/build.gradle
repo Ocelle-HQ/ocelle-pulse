@@ -2,6 +2,18 @@ plugins {
     id 'java-test-fixtures'
 }
 
+// The local launcher uses Linux peer credentials. The libraries remain portable.
+if (System.getProperty('os.name') == 'Linux') {
+    tasks.register('stageRuntime', Sync) {
+        from tasks.named('jar')
+        from configurations.runtimeClasspath
+        into layout.buildDirectory.dir('runtime')
+    }
+} else {
+    sourceSets.main.java.exclude 'dev/ocelle/pulse/launch/**'
+    sourceSets.test.java.exclude 'dev/ocelle/pulse/launch/**'
+}
+
 dependencies {
     api project(':pulse-domain')
     implementation 'com.fasterxml.jackson.core:jackson-core:2.23.1'

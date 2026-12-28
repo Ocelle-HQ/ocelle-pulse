@@ -18,13 +18,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '25.0.5+8'
-      - name: Require reviewed source on main for tags
+      - name: Check main ancestry for tagged candidates
         if: github.ref_type == 'tag'
         run: git merge-base --is-ancestor HEAD origin/main
-      - name: Compare two clean builds
-        run: |
-          ./gradlew clean assure --no-build-cache
-          sha256sum pulse-domain/build/libs/*.jar > SHA256SUMS
-          ./gradlew clean assemble --offline --no-build-cache
-          sha256sum --check SHA256SUMS
-          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Rehearse the offline JVM distribution twice
+        run: tools/release/rehearse.sh
+      - name: Retain tagged rehearsal evidence
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pulse-rehearsal-${{ github.sha }}
+          path: build/distribution/
+          if-no-files-found: error
+          retention-days: 3

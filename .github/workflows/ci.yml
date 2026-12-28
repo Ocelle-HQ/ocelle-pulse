@@ -54,10 +54,17 @@ jobs:
             exit 1
           fi
       - name: Analyze trusted revisions
+        id: scan
         if: github.event.pull_request.draft != true
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      - name: Explain a failed trusted analysis
+        if: failure() && steps.scan.outcome == 'failure' && github.event.pull_request.draft != true && github.event.pull_request.head.repo.fork != true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python3 ci/sonar_failure.py
       - name: Require zero new issues on this analysis
         if: github.event.pull_request.draft != true
         env:

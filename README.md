@@ -4,7 +4,7 @@ Pulse is a local-first service for observing coding agent sessions. It aims to a
 
 ## Status
 
-Bootstrap. The public build uses Java 25 and Gradle. No released agent integrations or production API yet. The [project charter](.kittify/charter/charter.md) records the boundaries for contributors.
+The public Java 25 build supports [authenticated local snapshots](docs/snapshot.md) and [revision notifications](docs/live-updates.md). Try the [ten-session office example](examples/office/README.md) with `./gradlew :pulse-local:officeDemo`. On Linux, [rehearse a JVM installation](docs/distribution.md) and [start a local service](docs/local-service.md). These are development builds. The [project charter](.kittify/charter/charter.md) records the boundaries for contributors.
 
 ## Development
 
@@ -26,7 +26,7 @@ Use JDK 25 and Python 3. Run these tasks at the repository root.
 | `./gradlew deep -Ptries=5000` | Extended property checks |
 | `BASE_SHA=origin/main ci/check-tools.sh` | Linux x86-64 workflow lint and OpenAPI validation and compatibility |
 
-The [draft snapshot](contracts/openapi/v1/presence.yaml) and [event schema](contracts/events/v1/presence-changed.json) describe intended interfaces. The example domain rule exercises the quality checks. Follow [the backlog](https://github.com/Ocelle-HQ/ocelle-pulse/issues/2) for implementation status.
+The [v2 snapshot and event API](contracts/openapi/v2/presence.yaml) uses [revision notifications](contracts/events/v2/presence-changed.json). A trusted host can bind [local producers](docs/observations.md) for [Claude Code](docs/claude.md), [Codex CLI](docs/codex.md) or [Gemini CLI](docs/gemini.md). Read work links through the [Spec Kitty](docs/kitty-claims.md) and [Spec Kit](docs/spec-kit-links.md) host queries. The Linux launcher includes only the optional Claude receiver. Follow [the backlog](https://github.com/Ocelle-HQ/ocelle-pulse/issues/2) for implementation status.
 
 ## Maintainer setup
 
@@ -34,4 +34,4 @@ Use standard public runners. Set a metered Actions spending limit in billing whe
 
 Import the public project into SonarQube Cloud, confirm the organisation and project keys in `sonar-project.properties`, disable automatic analysis for CI scanning, and establish the main baseline. Configure a new-code gate with zero issues, all security hotspots reviewed, coverage at least 90% and duplication at most 3%. Set the Actions secret `SONAR_TOKEN` and variable `SONAR_ENABLED=true`. Limit write access to trusted maintainers. Require the latest verify check and review on main. Draft verification omits the remote analysis. Missing promotion evidence fails the ready build. Fork PRs run without credentials. A maintainer must review and carry a fork change onto a trusted branch for promotion. Never run untrusted code with tokens.
 
-The weekly portability job skips previously successful revisions. Tag builds rehearse reproducibility only. Publishing binaries, advisory PIT runs and full adapter conformance follow the corresponding deliveries. No production service is published by this scaffold.
+The weekly portability job skips previously successful revisions. The read-only tag workflow rehearses reproducibility and keeps a short-lived candidate. It cannot publish a production release. The [expiry mutation diagnostic](tools/mutation/README.md) runs separately.

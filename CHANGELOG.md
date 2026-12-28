@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Developers can rehearse a local Linux JVM installation (#15).** The offline bundle includes a time-limited loopback launcher, runtime inventory and checksum. Publication remains a separate maintainer action.
+
 - **Hosts can opt in to Claude Code activity updates (#9).** The hook forwards a session pseudonym and a verified event name. A finished turn cannot establish that the agent is free.
 
 - **Local producers can now submit authenticated session observations (#8).** The in-process adapter rejects unrecognized metadata before storage and allows a producer to retry without creating another revision.
