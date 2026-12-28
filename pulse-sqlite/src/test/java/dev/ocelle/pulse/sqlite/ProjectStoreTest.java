@@ -8,6 +8,7 @@ import dev.ocelle.pulse.application.Snapshot;
 import dev.ocelle.pulse.domain.Observation;
 import dev.ocelle.pulse.domain.Observation.Signal;
 import dev.ocelle.pulse.domain.Session.Key;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,7 +21,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class ProjectStoreTest {
@@ -32,6 +37,29 @@ class ProjectStoreTest {
     private static final Duration WINDOW = Duration.ofMinutes(1);
 
     @TempDir Path directory;
+
+    @BeforeEach
+    void preparePrivateDirectory() throws Exception {
+        if (File.separatorChar == '\\') {
+            directory = Files.createDirectory(directory.resolve("private data")).toRealPath();
+            var owner = Files.getOwner(directory).getName();
+            configureAcl("/inheritance:r", "/grant:r", owner + ":(OI)(CI)F");
+        }
+    }
+
+    private void configureAcl(String... arguments) throws Exception {
+        var tool = Path.of(System.getenv("SystemRoot"), "System32", "icacls.exe");
+        var builder = new ProcessBuilder(tool.toString(), directory.toString());
+        builder.command().addAll(List.of(arguments));
+        var process = builder.redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        try {
+            assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+            assertEquals(0, process.exitValue());
+        } finally {
+            process.destroyForcibly();
+        }
+    }
 
     private ProjectStore disk(String project, Instant now) {
         return ProjectStore.open(project, "sqlite", directory, WINDOW, now);
@@ -92,6 +120,13 @@ class ProjectStoreTest {
         }
         var file = directory.resolve(DATABASE);
         var backup = Files.copy(file, directory.resolve("backup.db"));
+        try (var db = DriverManager.getConnection("jdbc:sqlite:" + backup.toUri().toASCIIString());
+             var statement = db.createStatement();
+             var check = statement.executeQuery("PRAGMA integrity_check")) {
+            assertTrue(check.next());
+            assertEquals("ok", check.getString(1));
+            assertFalse(check.next());
+        }
         try (var reopened = disk(PROJECT, NOW)) {
             assertEquals(saved, reopened.reconcile(PROJECT, NOW));
         }
@@ -161,6 +196,26 @@ class ProjectStoreTest {
     }
 
     @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void rejectsSecondWriterBeforeChangingState() {
+        try (var first = disk(PROJECT, NOW)) {
+            var before = populate(first);
+            assertThrows(IllegalStateException.class, () -> disk(PROJECT, EXPIRY));
+            assertEquals(before, first.reconcile(PROJECT, NOW));
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void rejectsNonInheritablePrivateDirectoryBeforeCreatingFiles() throws Exception {
+        configureAcl("/grant:r", Files.getOwner(directory).getName() + ":F");
+        rejected(PROJECT, "sqlite", directory, WINDOW);
+        assertTrue(Files.notExists(directory.resolve(DATABASE)));
+        assertTrue(Files.notExists(directory.resolve("presence.lock")));
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
     void rejectsSharedDirectoriesLinksAndBrokenDatabases() throws IOException {
         var shared = Files.createDirectory(directory.resolve("shared"));
         Files.setPosixFilePermissions(shared, PosixFilePermissions.fromString("rwxr-xr-x"));

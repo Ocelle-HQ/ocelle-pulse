@@ -4,7 +4,9 @@ package dev.ocelle.pulse.sqlite;
 import dev.ocelle.pulse.application.PresenceStore;
 import dev.ocelle.pulse.application.Snapshot;
 import dev.ocelle.pulse.domain.Sessions;
+import dev.ocelle.pulse.files.WindowsFiles;
 import dev.ocelle.pulse.memory.MemoryStore;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -19,9 +21,11 @@ import java.util.function.Predicate;
 /** A host-owned store scoped to one authorized project. Close after draining the host. */
 public final class ProjectStore implements PresenceStore, AutoCloseable {
     private final String project;
+    private final DatabaseLease lease;
     private PresenceStore delegate;
 
-    private ProjectStore(String project, PresenceStore delegate) {
+    private ProjectStore(String project, PresenceStore delegate, DatabaseLease lease) {
+        this.lease = lease;
         this.project = project;
         this.delegate = delegate;
     }
@@ -31,8 +35,23 @@ public final class ProjectStore implements PresenceStore, AutoCloseable {
      * Opening reconciles the project immediately, including expiry and retention.
      */
     public static ProjectStore open(String project, String mode, Path directory, Duration replayWindow, Instant now) {
+        return open(project, mode, directory, replayWindow, now, File.separatorChar == '\\'
+                ? path -> DatabaseLease.acquire(path, WindowsFiles::directoryId, WindowsFiles::fileId) : null);
+    }
+
+    @FunctionalInterface
+    interface WriterLease {
+        DatabaseLease acquire(Path directory) throws IOException;
+    }
+
+    static ProjectStore open(String project, String mode, Path directory, Duration replayWindow, Instant now,
+                             WriterLease writer) {
+        DatabaseLease lease = null;
         try {
             Objects.requireNonNull(now);
+            if (replayWindow.isNegative()) {
+                throw new IllegalArgumentException("Negative replay window");
+            }
             if (project.isBlank()) {
                 throw new IllegalArgumentException("Missing project");
             }
@@ -43,12 +62,22 @@ public final class ProjectStore implements PresenceStore, AutoCloseable {
                     }
                     yield new MemoryStore(replayWindow);
                 }
-                case "sqlite" -> new SQLiteStore(database(directory), replayWindow);
+                case "sqlite" -> {
+                    if (writer != null) {
+                        lease = writer.acquire(directory);
+                        yield new SQLiteStore(lease.database(), replayWindow);
+                    }
+                    yield new SQLiteStore(database(directory), replayWindow);
+                }
                 default -> throw new IllegalArgumentException("Unsupported storage mode");
             };
-            store.reconcile(project, now);
-            return new ProjectStore(project, store);
-        } catch (IOException | RuntimeException failure) {
+            var host = new ProjectStore(project, store, lease);
+            host.reconcile(project, now);
+            return host;
+        } catch (IOException | RuntimeException | LinkageError failure) {
+            if (lease != null) {
+                lease.close();
+            }
             // Path and JDBC failures can contain private paths, SQL or persisted identifiers.
             if (failure instanceof UnsupportedOperationException) {
                 throw new UnsupportedStorage();
@@ -89,6 +118,9 @@ public final class ProjectStore implements PresenceStore, AutoCloseable {
         if (!project.equals(requested)) {
             throw new IllegalArgumentException("Unexpected project");
         }
+        if (lease != null) {
+            lease.verify();
+        }
         return delegate;
     }
 
@@ -106,5 +138,8 @@ public final class ProjectStore implements PresenceStore, AutoCloseable {
     public synchronized void close() {
         // SQLite connections are per operation. Release in-memory state and revoke retained ports.
         delegate = null;
+        if (lease != null) {
+            lease.close();
+        }
     }
 }
