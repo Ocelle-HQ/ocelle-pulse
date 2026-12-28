@@ -9,9 +9,8 @@ import subprocess
 from zipfile import ZipFile
 
 import bundle
+import stable_version
 
-VERSION = "0.1.0"
-TAG = "v" + VERSION
 REVIEWERS = {82768698, 34285209}
 
 
@@ -22,7 +21,8 @@ def approved(reviews):
 
 
 def check_refs(ref, sha, main, tag):
-    if ref != "refs/tags/" + TAG or not re.fullmatch("[0-9a-f]{40}", sha) or main != sha or tag != sha:
+    stable_version.version(ref)
+    if not re.fullmatch("[0-9a-f]{40}", sha) or main != sha or tag != sha:
         raise ValueError("Expected the release tag at the reviewed main commit")
 
 
@@ -35,10 +35,13 @@ def authorize():
     def get(path):
         return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"]))
 
-    check_refs(os.environ["GITHUB_REF"], os.environ["GITHUB_SHA"],
-               get("commits/heads/main")["sha"], get("commits/tags/" + TAG)["sha"])
+    ref = os.environ["GITHUB_REF"]
+    version = stable_version.version(ref)
+    check_refs(ref, os.environ["GITHUB_SHA"], get("commits/heads/main")["sha"],
+               get("commits/tags/v" + version)["sha"])
     if not approved(get(f"actions/runs/{run}/approvals")):
         raise ValueError("Missing release environment approval")
+    return version
 
 
 def check_versions(names, rows, version):
@@ -50,7 +53,7 @@ def check_versions(names, rows, version):
         raise ValueError("Unexpected application or module version")
 
 
-def verify(directory, digest, commit, version=VERSION, extract=None):
+def verify(directory, digest, commit, version=stable_version.DEFAULT, extract=None):
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise ValueError("Expected a SHA-256 digest")
     artifact = directory / f"ocelle-pulse-quarkus-{version}-{commit[:12]}-linux.zip"
@@ -71,16 +74,18 @@ if __name__ == "__main__":
     parser.add_argument("commit")
     parser.add_argument("--extract", type=Path)
     parser.add_argument("--previous", action="store_true")
-    parser.add_argument("--authorize", action="store_true")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--authorize", action="store_true")
+    source.add_argument("--tag", default="v" + stable_version.DEFAULT)
     args = parser.parse_args()
+    version = authorize() if args.authorize else stable_version.version("refs/tags/" + args.tag)
     if args.authorize:
         names = {path.name for path in args.directory.iterdir()}
         expected = {"SHA256SUMS", "provenance.json",
-                    f"ocelle-pulse-quarkus-{VERSION}-{args.commit[:12]}-linux.zip"}
+                    f"ocelle-pulse-quarkus-{version}-{args.commit[:12]}-linux.zip"}
         if names != expected and names != expected | {"attestation.json"}:
             parser.error("Unexpected release assets")
         if args.previous or args.commit != os.environ["GITHUB_SHA"]:
             parser.error("Cannot promote a rehearsal or different commit")
-        authorize()
     print(verify(args.directory, args.digest, args.commit,
-                 VERSION + "-rc.1" if args.previous else VERSION, args.extract))
+                 version + "-rc.1" if args.previous else version, args.extract))

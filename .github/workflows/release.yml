@@ -4,7 +4,7 @@ on:
     inputs:
       publish:
         type: boolean
-        description: Request approval to publish from the existing v0.1.0 tag
+        description: Request approval to publish from the selected stable version tag
         default: false
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
     if: >-
       github.repository == 'Ocelle-HQ/ocelle-pulse' &&
       ((!inputs.publish && github.ref == 'refs/heads/main') ||
-       (inputs.publish && github.ref == 'refs/tags/v0.1.0' && github.run_attempt == '1'))
+       (inputs.publish && startsWith(github.ref, 'refs/tags/v') && github.run_attempt == '1'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
@@ -31,16 +31,18 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          version=$(python3 -B tools/quarkus/stable_version.py "$GITHUB_REF")
+          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
           java-version: '25.0.5+8'
       - name: Prime dependencies and test the release version
-        run: ./gradlew clean assure :pulse-local:stageRuntime -PpulseVersion=0.1.0 --max-workers=2
+        run: ./gradlew clean assure :pulse-local:stageRuntime "-PpulseVersion=$RELEASE_VERSION" --max-workers=2
       - name: Rebuild twice and exercise offline upgrade, rollback and renewal
         id: check
         run: |
-          tools/quarkus/rehearse.sh 915 --release
+          tools/quarkus/rehearse.sh 915 --release "v$RELEASE_VERSION"
           read -r digest name < build/quarkus-distribution/SHA256SUMS
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           printf '### %s\n\nSource %s at %s\n\nSHA-256 %s\n' "$name" "$GITHUB_REF" "$GITHUB_SHA" "$digest" >> "$GITHUB_STEP_SUMMARY"
@@ -53,7 +55,7 @@ jobs:
           retention-days: 3
   publish:
     needs: rehearse
-    if: inputs.publish && github.ref == 'refs/tags/v0.1.0' && github.run_attempt == '1'
+    if: inputs.publish && startsWith(github.ref, 'refs/tags/v') && github.run_attempt == '1'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     environment: release
