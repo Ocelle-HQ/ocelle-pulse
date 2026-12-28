@@ -66,7 +66,7 @@ public final class Sessions {
         var dimension = unknown.getDeclaringClass();
         for (var source : sources) {
             var reading = source.latest(dimension);
-            if (reading == null || !now.isBefore(reading.deadline())) {
+            if (reading == null || now.compareTo(reading.deadline()) >= 0) {
                 continue;
             }
             var value = dimension.cast(reading.event().signal().fact);
