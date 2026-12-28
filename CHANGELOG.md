@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A supervisor can keep one Quarkus project open across read-grant renewals (#39).** The host can select memory or SQLite and revoke access on rotation or shutdown. The separate HTTP preview retains its 15-minute limit.
+
 - **Hosts can select memory or SQLite for one authorized project (store-selection, #37).** The new closeable store checks the selected project at startup and stops on storage errors. The preview launcher keeps its in-memory behavior.
 
 - **Developers can rehearse a local Linux JVM installation (#15).** The offline bundle includes a time-limited loopback launcher, runtime inventory and checksum. Publication remains a separate maintainer action.

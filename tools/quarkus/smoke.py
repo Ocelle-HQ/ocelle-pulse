@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Verify the packaged bootstrap on Linux with no configured transport."""
 from pathlib import Path
+import os
 import signal
 import subprocess
 import tempfile
@@ -29,6 +30,7 @@ def smoke():
         log = Path(work, "bootstrap.log")
         with log.open("wb") as stream, subprocess.Popen(
             ["java", "-jar", str(jar)], cwd=work, stdin=subprocess.DEVNULL,
+            env={k: v for k, v in os.environ.items() if not k.startswith("PULSE_")},
             stdout=stream, stderr=subprocess.STDOUT,
         ) as proc:
             try:

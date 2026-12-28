@@ -3,39 +3,65 @@ package dev.ocelle.pulse.runtime;
 
 import dev.ocelle.pulse.application.Presence;
 import dev.ocelle.pulse.application.PresenceQueries;
+import dev.ocelle.pulse.application.Snapshot;
 import dev.ocelle.pulse.memory.MemoryStore;
 import io.quarkus.runtime.Shutdown;
 import io.quarkus.runtime.Startup;
+import io.smallrye.common.annotation.Identifier;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.time.Duration;
-import java.time.Instant;
+import java.time.InstantSource;
+import java.util.Map;
 import org.jboss.logging.Logger;
 
-/** Transport-free composition probe. No client data enters this process. */
+/** Transport-free host with an isolated no-configuration probe. */
 @Singleton
 class Bootstrap {
     private static final Logger LOG = Logger.getLogger(Bootstrap.class);
-    private final PresenceQueries queries;
+    private final PresenceQueries probe;
+    private Supervised host;
 
-    Bootstrap(PresenceQueries queries) {
-        this.queries = queries;
+    Bootstrap(@Identifier("probe") PresenceQueries probe) {
+        this.probe = probe;
     }
 
+    // A normal-scoped CDI proxy creates the probe store only on first use.
     @Produces
-    @Singleton
+    @ApplicationScoped
+    @Identifier("probe")
     static PresenceQueries queries() {
         return new Presence(new MemoryStore(Duration.ofMinutes(1)));
     }
 
     @Startup
     void start() {
-        var snapshot = queries.snapshot("bootstrap", Instant.now());
+        start(System.getenv(), InstantSource.system());
+    }
+
+    synchronized void start(Map<String, String> env, InstantSource clock) {
+        if (Supervised.configured(env)) {
+            host = Supervised.open(env, clock);
+            LOG.info("Pulse supervised ready");
+            return;
+        }
+        var snapshot = probe.snapshot("bootstrap", clock.instant());
         LOG.infof("Pulse ready: %d", snapshot.sessions().size());
     }
 
+    synchronized Snapshot read(String token) {
+        if (host == null) {
+            throw new SecurityException("Access denied");
+        }
+        return host.read(token);
+    }
+
     @Shutdown
-    void stop() {
+    synchronized void stop() {
+        if (host != null) {
+            host.close();
+        }
         LOG.info("Pulse stopped");
     }
 }

@@ -1,9 +1,43 @@
 # Check the Quarkus host on Linux
 
-This optional host exercises Pulse through CDI before a transport is attached.
-It opens no API and accepts no observations. Use the [local launcher](local-service.md)
-for authenticated snapshots. Stopping this host discards its empty synthetic project.
-No data migration or credential handoff is involved.
+A trusted Linux supervisor can keep one project open across credential renewals.
+This host exposes no HTTP routes and accepts no external observations yet.
+Use the [local launcher](local-service.md) for authenticated HTTP snapshots.
+With no host settings the packaged process runs the original empty CDI probe.
+
+## Run one supervised project
+
+Use a private local filesystem, an account dedicated to the trusted host and
+JDK 25. Build once from the repository root. Start the process in the foreground.
+
+```sh
+./gradlew :pulse-quarkus:quarkusBuild
+parent=$(mktemp -d)
+PULSE_PROJECT=demo PULSE_STORE=memory PULSE_RUN_DIR="$parent/run" \
+  java --enable-native-access=ALL-UNNAMED -jar pulse-quarkus/build/quarkus-app/quarkus-run.jar
+```
+
+Set all three variables together. Use an opaque project identifier of 1–128
+ASCII letters, digits, underscores or hyphens. The run directory must be new,
+under an existing private directory (0700) that you control. Use absolute
+canonical paths. Do not share the parent with untrusted writers. For persistence
+select `PULSE_STORE=sqlite` and also set `PULSE_DATA_DIR` to an existing
+private directory outside the runtime directory. Reuse that data directory and
+project on restart. Follow the [SQLite backup procedure](sqlite.md) before
+switching versions. Memory mode starts fresh and takes no data directory.
+
+The trusted reader opens `read.token` in the run directory (0600). Keep this
+value in native process memory. Never print it, forward it to a webview or put
+it in arguments or URLs. A new read grant atomically replaces the previous
+one every minute and immediately revokes it. Each grant expires after at most
+120 seconds. Reopen the file after a rotation. If no valid grant is available,
+treat presence as unknown. Reads use the host's project and clock.
+
+Send SIGTERM to stop the service and wait for exit before starting another
+instance. Normal shutdown revokes access and removes the private handoff.
+After an abrupt exit, confirm the old process has stopped and use a fresh
+runtime directory. Never reuse a stale token. Remove only your own abandoned
+handoff files. To return to the original probe, omit all four host variables.
 
 ## Run the packaged check
 
@@ -13,7 +47,9 @@ From the repository root with JDK 25 on PATH and Python 3 installed, run
 ./gradlew :pulse-quarkus:check
 ```
 
-On Linux the check builds the JVM application and starts it in an empty temporary
+The supervised smoke checks refusal of a pre-existing runtime directory and an invalid mode, then starts and stops both storage modes twice. It compares grants across restarts without logging them. A controlled clock test covers rotation past 900 seconds and expiry.
+
+On Linux the original probe check builds the JVM application and starts it in an empty temporary
 directory. The startup hook queries an in-memory project through the existing
 `PresenceQueries` port. The smoke test waits up to 15 seconds for an empty
 snapshot and the production profile, checks the process's TCP and UDP sockets

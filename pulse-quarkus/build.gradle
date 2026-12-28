@@ -5,9 +5,14 @@ plugins {
 }
 
 dependencies {
-    implementation project(':pulse-local')
+    implementation project(':pulse-sqlite')
     implementation platform('io.quarkus.platform:quarkus-bom:3.33.5.1')
     implementation 'io.quarkus:quarkus-arc'
+}
+
+test {
+    jvmArgs '--enable-native-access=ALL-UNNAMED'
+    environment.keySet().removeIf { it.startsWith('PULSE_') }
 }
 
 if (System.getProperty('os.name') == 'Linux') {
@@ -17,4 +22,10 @@ if (System.getProperty('os.name') == 'Linux') {
         commandLine 'python3', 'tools/quarkus/smoke.py'
     }
     check.dependsOn smoke
+    def supervision = tasks.register('supervisionSmoke', Exec) {
+        dependsOn tasks.named('quarkusBuild')
+        workingDir rootProject.projectDir
+        commandLine 'python3', '-B', 'tools/quarkus/supervision.py'
+    }
+    check.dependsOn supervision
 }
