@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "presence.changed.v2 data",
+  "description": "Refetch the authorized project snapshot if this revision is newer than the local one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["revision"],
+  "properties": {
+    "revision": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}
+  },
+  "examples": [{"revision": 2}]
+}

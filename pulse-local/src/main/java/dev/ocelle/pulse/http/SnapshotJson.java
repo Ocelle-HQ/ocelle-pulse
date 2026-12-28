@@ -7,7 +7,9 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import javax.crypto.KeyGenerator;
 import javax.crypto.Mac;
@@ -15,6 +17,8 @@ import javax.crypto.SecretKey;
 
 /** Only decimal counts, enum literals and base64url handles can enter the wire format. */
 final class SnapshotJson {
+    private static final int CATCH_UP = 2;
+    private static final String RETRY = "retry: 3000\n";
     private static final String ALGORITHM = "HmacSHA256";
     private final SecretKey key;
 
@@ -40,6 +44,24 @@ final class SnapshotJson {
     String cursor(Snapshot.Position position) {
         return handle("cursor", position.project(), position.generation().toString(),
                 Long.toString(position.revision()));
+    }
+
+    /** One finite response per request. Recompute recent handles without a replay buffer. */
+    Optional<byte[]> event(Snapshot.Position current, List<String> supplied) {
+        if (supplied.size() != 1) {
+            return Optional.empty();
+        }
+        long oldest = Math.max(0, current.revision() - CATCH_UP);
+        for (long revision = current.revision(); revision >= oldest; revision--) {
+            var candidate = new Snapshot.Position(current.project(), current.generation(), revision);
+            if (cursor(candidate).equals(supplied.getFirst())) {
+                String frame = revision == current.revision()
+                        ? ": current\n\n"
+                        : "event: presence.changed.v2\ndata: {\"revision\":" + current.revision() + "}\n\n";
+                return Optional.of((RETRY + frame).getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        return Optional.empty();
     }
 
     private String session(Session.Key id, Session facts) {
