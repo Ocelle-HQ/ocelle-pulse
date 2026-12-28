@@ -3,6 +3,7 @@
 import argparse
 from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -31,6 +32,27 @@ def docker(*args, timeout=30):
     return subprocess.check_output(["docker", *args], text=True, timeout=timeout).strip()
 
 
+def local_engine():
+    endpoint = os.getenv("DOCKER_HOST")
+    if not endpoint or os.getenv("DOCKER_CONTEXT"):
+        endpoint = docker("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    require(endpoint.startswith("unix:///") and Path(endpoint[7:]).is_socket(),
+            "Choose a local Docker Unix socket")
+    require(not any(os.getenv(k) for k in ("BUILDX_BUILDER", "BUILDKIT_HOST")),
+            "Use the engine's default builder")
+    os.environ.pop("DOCKER_CONTEXT", None)
+    os.environ["DOCKER_HOST"] = endpoint
+
+
+def terminate(proc, name):
+    if proc.poll() is None:
+        try:
+            docker("rm", "-f", name, timeout=5)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+
 def discard(*args):
     subprocess.run(["docker", *args], timeout=20, stdout=subprocess.DEVNULL, check=True)
 
@@ -40,7 +62,7 @@ def build(stack, context, recipe, tag, revision):
     require(re.fullmatch(r"[\w./:-]+@sha256:[0-9a-f]{64}", base), "Unpinned base")
     docker("image", "inspect", base, "--format", "{{.Id}}")
     labels = ["--label", LABEL + revision] if recipe == "Dockerfile" else []
-    docker("build", "--network=none", "--pull=false", *labels,
+    docker("build", "--builder=default", "--network=none", "--pull=false", *labels,
            "--label", "dev.ocelle.rehearsal=" + tag.split(":")[1],
            "--tag", tag, "-f", str(HERE / recipe), str(context), timeout=100)
     stack.callback(discard, "image", "rm", tag)
@@ -92,18 +114,22 @@ def external_control(name, port):
 
 
 def colocated(name, handoff, proof, client, mode, port, writer):
-    args = [*RUN, "--network=container:" + name, "-v", handoff + ":/handoff:ro",
+    child = name + "-client"
+    args = [*RUN, "--name", child, "--network=container:" + name, "-v", handoff + ":/handoff:ro",
             "-v", proof + ":/proof", client, mode, str(port)]
     with subprocess.Popen(["docker", *args], stdout=subprocess.PIPE) as proc:
-        for line in proc.stdout:
-            if re.fullmatch(FRAME, line):
-                require(mode == "write", "Unexpected producer")
-                writer.write(line)
-                writer.flush()
-            else:
-                require(re.fullmatch(rb"10 sessions, (6|10) busy\n", line), "Unexpected client output")
-                print(line.decode().strip(), flush=True)
-        require(proc.wait(timeout=10) == 0, "Client checks failed")
+        try:
+            for line in proc.stdout:
+                if re.fullmatch(FRAME, line):
+                    require(mode == "write", "Unexpected producer")
+                    writer.write(line)
+                    writer.flush()
+                else:
+                    require(re.fullmatch(rb"10 sessions, (6|10) busy\n", line), "Unexpected client output")
+                    print(line.decode().strip(), flush=True)
+            require(proc.wait(timeout=10) == 0, "Client checks failed")
+        finally:
+            terminate(proc, child)
 
 
 def exercise(image, client, name, handoff, proof, data, mode, log):
@@ -136,8 +162,7 @@ def exercise(image, client, name, handoff, proof, data, mode, log):
             docker("stop", "--signal=SIGTERM", "--timeout=12", name)
             require(proc.wait(timeout=15) in (0, 143), "Unclean shutdown")
         finally:
-            if proc.poll() is None:
-                docker("rm", "-f", name)
+            terminate(proc, name)
     output = log.read_bytes()
     require(b"Pulse stopped" in output, "Missing shutdown callback")
     for marker in (PROJECT, SOURCE, "UserPromptSubmit", "read.token"):
@@ -167,6 +192,7 @@ def rehearse(archive, digest, revision):
         root = Path(work)
         app = root / "service"
         bundle.verify(archive, digest, revision, app / "candidate")
+        local_engine()
         require("name=rootless" in json.loads(docker("info", "--format", "{{json .SecurityOptions}}")),
                 "Use a rootless engine")
         checks = root / "client"

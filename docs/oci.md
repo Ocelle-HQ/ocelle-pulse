@@ -9,7 +9,7 @@ namespace. Use a trusted client that joins that namespace. Keep the
 ## Rehearse locally
 
 Use Linux x64, a local rootless Docker Engine with BuildKit supporting symbolic
-COPY permissions, Python 3 and a private working directory. Start with a
+COPY permissions, a local Unix socket, the default engine builder, Python 3 and a private working directory. Start with a
 trusted checkout and a [candidate ZIP and adjacent provenance](quarkus-bundle.md).
 Set ARCHIVE to its path. Obtain SHA256 and the full source COMMIT independently.
 The service and test client use public bases. Cache them by digest without
@@ -23,7 +23,9 @@ mkdir -p build/oci
 python3 -B tools/oci/rehearse.py "$ARCHIVE" "$SHA256" "$COMMIT" >build/oci/smoke.log 2>&1
 ```
 
-Check the exit status and keep the log. This six-minute, opt-in rehearsal
+Run `python3 -B -m unittest discover -s tools/oci` for the offline controls.
+Check the exit status and keep the log. The six-minute time limit excludes
+bounded cleanup after an interruption. This opt-in rehearsal
 verifies the JVM archive before creating a minimal build context. It uses no
 registry push, host networking, port mappings or native build. No CI job
 runs it. It creates local test images and disposable named volumes, then
@@ -46,9 +48,10 @@ Build from a fresh verified context if you need to keep an image. Use a
 fresh local tag and retain the complete local image ID printed by Docker.
 
 ```sh
+set -eu
 context=$(mktemp -d)
 python3 -B tools/quarkus/bundle.py verify "$ARCHIVE" "$SHA256" "$COMMIT" --extract "$context/candidate" &&
-  docker build --network=none --pull=false -f tools/oci/Dockerfile \
+  docker build --builder=default --network=none --pull=false -f tools/oci/Dockerfile \
     --label "org.opencontainers.image.revision=$COMMIT" -t pulse-local:"$COMMIT" "$context"
 image=$(docker image inspect --format '{{.Id}}' pulse-local:"$COMMIT")
 echo "$image"
