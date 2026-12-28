@@ -19,12 +19,18 @@ def require(condition, explanation):
         raise SystemExit(explanation)
 
 
-def launch(parent, mode, refuse=False):
+GENERIC = b"Cannot start Pulse host"
+INVALID = GENERIC + b" [invalid-configuration]"
+
+
+def launch(parent, mode, refusal=None):
     run = parent / "run"
     handoff = run / "read.token"
     data = parent / "data"
     env = {key: value for key, value in os.environ.items() if not key.startswith("PULSE_")}
-    env.update(PULSE_STORE=mode, PULSE_PROJECT="private-project-marker", PULSE_RUN_DIR=str(run))
+    env.update(PULSE_PROJECT="private-project-marker", PULSE_RUN_DIR=str(run))
+    if mode is not None:
+        env["PULSE_STORE"] = mode
     if mode == "sqlite":
         env["PULSE_DATA_DIR"] = str(data)
     with tempfile.TemporaryFile() as output, subprocess.Popen(
@@ -32,12 +38,16 @@ def launch(parent, mode, refuse=False):
         stdout=output, stderr=subprocess.STDOUT,
     ) as process:
         try:
-            if refuse:
+            if refusal is not None:
                 require(process.wait(timeout=15) != 0, "Invalid configuration accepted")
                 output.seek(0)
                 log = output.read()
                 require(b"Pulse supervised ready" not in log, "Failed host reported ready")
-                require(b"Cannot start Pulse host" in log, "Unexpected startup failure")
+                messages = [line[line.index(GENERIC):] for line in log.splitlines() if GENERIC in line]
+                require(messages and all(message == refusal for message in messages), "Unexpected startup category")
+                for marker in (b"private-project-marker", b"private-mode-marker", b"private-token-marker",
+                               b"FileAlreadyExistsException", b"NoSuchFileException", b"IllegalArgumentException"):
+                    require(marker not in log, "Private startup detail in output")
                 require(os.fsencode(parent) not in log, "Host path in failure output")
                 return None
             deadline = time.monotonic() + 15
@@ -72,15 +82,16 @@ def verify():
         run = parent / "run"
         run.mkdir(mode=0o700)
         sentinel = run / "read.token"
-        sentinel.write_bytes(b"existing")
-        launch(parent, "memory", refuse=True)
-        require(sentinel.read_bytes() == b"existing", "Overwrote an existing handoff")
+        sentinel.write_bytes(b"private-token-marker")
+        launch(parent, "memory", refusal=GENERIC)
+        require(sentinel.read_bytes() == b"private-token-marker", "Overwrote an existing handoff")
         sentinel.unlink()
         run.rmdir()
-        launch(parent, "invalid", refuse=True)
+        launch(parent, None, refusal=INVALID)
+        launch(parent, "private-mode-marker", refusal=INVALID)
         require(not run.exists(), "Startup left private state behind")
         data = parent / "data"
-        launch(parent, "sqlite", refuse=True)
+        launch(parent, "sqlite", refusal=GENERIC)
         require(not data.exists() and not run.exists(), "Implicit directory or storage fallback")
         data.mkdir(mode=0o700)
         for mode in ("memory", "sqlite"):

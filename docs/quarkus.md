@@ -126,3 +126,23 @@ Use the generated `pulse-quarkus/build/quarkus-app/quarkus-app-dependencies.txt`
 and the actual packaged JARs to inventory versions and review POMs, licences
 and notices before distribution. This check grants no distribution approval.
 The existing local JVM bundle and its licence inventory remain separate.
+
+## Diagnose supervised startup
+
+After a nonzero exit before readiness, look for the following fixed messages
+in the child process output. Quarkus can prefix a line with an exception
+class. Match the complete message including any bracketed suffix.
+
+| Message | Supervisor response |
+| --- | --- |
+| `Cannot start Pulse host [invalid-configuration]` | Correct missing or malformed project, storage, path or producer settings before retrying. Use absolute paths and supply the data directory only for SQLite. |
+| `Cannot start Pulse host [unsupported-capability]` | A required operation is unavailable. Check runtime, filesystem and input support on this host. Keep privacy checks enabled. |
+| `Cannot start Pulse host` | Treat the cause as unknown. Check the private parent, fresh runtime directory and store health locally. Preserve existing files. |
+
+Treat an absent or unrecognized message as unknown. An ordinary I/O error
+does not establish that the platform is unsupported. Never switch stores
+automatically. Wait for exit and retry with a fresh runtime directory.
+Record the category alone in supervisor diagnostics. Keep process logs,
+launch settings, paths and grants private. These messages apply to host
+initialization. The empty probe, listener configuration and later grant
+renewals have separate lifecycle checks.

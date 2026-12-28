@@ -50,7 +50,17 @@ public final class ProjectStore implements PresenceStore, AutoCloseable {
             return new ProjectStore(project, store);
         } catch (IOException | RuntimeException failure) {
             // Path and JDBC failures can contain private paths, SQL or persisted identifiers.
+            if (failure instanceof UnsupportedOperationException) {
+                throw new UnsupportedStorage();
+            }
             throw new IllegalStateException("Cannot open presence store");
+        }
+    }
+
+    /** Signals a missing platform operation without retaining provider details. */
+    public static final class UnsupportedStorage extends IllegalStateException {
+        private UnsupportedStorage() {
+            super("Cannot open presence store");
         }
     }
 
