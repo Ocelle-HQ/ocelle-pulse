@@ -138,7 +138,7 @@ def trial(work, run, cp, line, name, source):
         "--targetClasses", PACKAGE + ".Sessions", "--targetTests", PACKAGE + ".SessionTest",
         "--sourceDirs", SRC / "main/java", "--reportDir", directory / "report",
         "--outputFormats", "CSV", "--threads", "1", "--mutators", "CONDITIONALS_BOUNDARY",
-        "--excludedMethods", "observe", cwd=directory)
+        "--excludedMethods", "observe,*checkpoint*", cwd=directory)
     result = outcome((directory / "report/mutations.csv").read_text(), line)
     print(f"{name} {result} in {monotonic() - start:.3f}s")
     return result

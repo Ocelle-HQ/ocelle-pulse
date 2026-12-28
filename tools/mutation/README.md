@@ -15,7 +15,7 @@ The first command always requests the trial. The second skips it if the domain, 
 
 `Sessions.consensus` excludes a reading when `now.compareTo(reading.deadline()) >= 0`. This expresses the same rule as `!now.isBefore(reading.deadline())` and exposes the comparison to PIT's conditional boundary mutator. The mutation changes `>=` to `>`, keeping the reading for one extra nanosecond.
 
-The launcher compiles the domain and isolates `SessionTest.expiryIsExclusive` in a temporary directory. It removes the other test annotations in both copies to keep unrelated tests from masking the control. The control drops just the three deadline assertions. Both copies keep the positive check one nanosecond before expiry. The actual checkout retains every assertion.
+The diagnostic excludes observation admission and checkpoint retention comparisons, which are outside the expiry decision. The launcher compiles the domain and isolates `SessionTest.expiryIsExclusive` in a temporary directory. It removes the other test annotations in both copies to keep unrelated tests from masking the control. The control drops just the three deadline assertions. Both copies keep the positive check one nanosecond before expiry. The actual checkout retains every assertion.
 
 | Trial on JDK 25.0.5.1 with PIT 1.31.1 and JUnit 5 plugin 1.2.3 | Expected observation | Local PIT time |
 | --- | --- | --- |
