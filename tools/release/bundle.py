@@ -6,9 +6,13 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from release.archive_names import validate_names
+
 REPO = "https://github.com/Ocelle-HQ/ocelle-pulse"
 LAUNCHER = "dev/ocelle/pulse/launch/Pulse.class"
 
@@ -93,8 +97,7 @@ def verify(artifact, digest, commit):
         raise ValueError("Provenance does not match expected source and artifact")
     with ZipFile(artifact) as archive:
         names = archive.namelist()
-        if len(set(names)) != len(names) or any(Path(n).is_absolute() or ".." in Path(n).parts for n in names):
-            raise ValueError("Invalid archive paths")
+        validate_names(names)
         if archive.read("SOURCE") != f"{REPO}/tree/{commit}\n".encode():
             raise ValueError("Wrong source revision")
         libraries = {n: archive.read(n) for n in names if n.startswith("lib/")}
