@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Operators can compare the runtime and tools used in native and OCI rehearsals (#60).** Earlier reports left the full harness revision uncertain. The [manual evidence guide](tools/evidence/README.md) records both revisions and checks their input fingerprints.
+
 - **Linux operators can rehearse a supervised JVM upgrade and rollback before release (#15).** The preview tested two copies of one build. The [release workflow](docs/release.md) now checks two versions and requires approval before signing and publishing the tested ZIP.
 
 - **Studio integrators can test the Linux x64 host without installing Java (#44).** The [native rehearsal](docs/native.md) checks an executable and its SQLite library against the same office workload as the JVM bundle.

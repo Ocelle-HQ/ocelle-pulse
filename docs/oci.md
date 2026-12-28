@@ -12,6 +12,8 @@ Use Linux x64, a local rootless Docker Engine with BuildKit supporting symbolic
 COPY permissions, a local Unix socket, the default engine builder, Python 3 and a private working directory. Start with a
 trusted checkout and a [candidate ZIP and adjacent provenance](quarkus-bundle.md).
 Set ARCHIVE to its path. Obtain SHA256 and the full source COMMIT independently.
+Before the run, [record the rehearsal inputs](../tools/evidence/README.md)
+with `target=oci`. Check them again after cleanup and retain the run summary.
 The service and test client use public bases. Cache them by digest without
 logging in or configuring registry credentials.
 
@@ -113,3 +115,22 @@ selects a previous image ID after testing a second labelled image with
 the same JVM bytes. It checks rollback with fresh in-memory state only.
 It establishes neither cross-version database compatibility nor a registry
 manifest digest.
+
+## Local evidence for #45
+
+[PR #55](https://github.com/Ocelle-HQ/ocelle-pulse/pull/55) records an
+88.5-second rootless Docker rehearsal on Linux x64 using the verified JVM
+bundle from [13ab652](https://github.com/Ocelle-HQ/ocelle-pulse/tree/13ab652a71ceb140e37b75e7ca9ae99378e4f1c3).
+The client observed six, ten and six busy sessions. Restart recovered all
+ten sessions. The storage outage, recovery, permission and shutdown
+checks passed. The local image IDs below distinguish two labels on the
+same JVM bytes. No image was published.
+
+| Image | Local ID |
+| --- | --- |
+| Candidate | `sha256:12583c5810947619a0165d2bcf59d02c1514b55aff23df0031083713a79aac42` |
+| Fallback | `sha256:5d6261b04dca0be7968623f5fe96c3e1f0060cfff4fcb8054310b1f949371fac` |
+
+The PR does not establish the executed tool revision, full harness hashes
+or Docker version. Keep these unknowns distinct from the runtime revision.
+See also the [separate native comparison](native.md#local-evidence-for-44).
