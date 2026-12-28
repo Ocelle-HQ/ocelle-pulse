@@ -1,6 +1,8 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
+com.fasterxml.jackson.core:jackson-core:2.23.1=compileClasspath,runtimeClasspath,testCompileClasspath,testFixturesRuntimeClasspath,testRuntimeClasspath
+com.fasterxml.jackson:jackson-bom:2.23.1=compileClasspath,runtimeClasspath,testCompileClasspath,testFixturesRuntimeClasspath,testRuntimeClasspath
 com.tngtech.archunit:archunit:1.4.1=testCompileClasspath,testRuntimeClasspath
 net.jqwik:jqwik-api:1.9.3=testCompileClasspath,testRuntimeClasspath
 net.jqwik:jqwik-engine:1.9.3=testRuntimeClasspath
@@ -25,4 +27,4 @@ org.ow2.asm:asm-commons:9.9=jacocoAnt
 org.ow2.asm:asm-tree:9.9=jacocoAnt
 org.ow2.asm:asm:9.9=jacocoAnt
 org.slf4j:slf4j-api:2.0.17=testCompileClasspath,testRuntimeClasspath
-empty=annotationProcessor,compileClasspath,runtimeClasspath,testAnnotationProcessor,testFixturesAnnotationProcessor
+empty=annotationProcessor,testAnnotationProcessor,testFixturesAnnotationProcessor

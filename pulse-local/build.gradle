@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api project(':pulse-domain')
+    implementation 'com.fasterxml.jackson.core:jackson-core:2.23.1'
     testFixturesApi platform('org.junit:junit-bom:5.13.4')
     testFixturesApi 'org.junit.jupiter:junit-jupiter-api'
 }

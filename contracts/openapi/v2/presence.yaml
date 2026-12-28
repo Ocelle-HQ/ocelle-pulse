@@ -1,0 +1,112 @@
+openapi: 3.1.0
+info:
+  title: Ocelle Pulse local snapshot
+  version: 2.0.0
+  description: Read-only project snapshot for the trusted host. The unserved v1 draft used a boolean for assignment.
+  license:
+    name: European Union Public Licence 1.2
+    identifier: EUPL-1.2
+servers:
+  - url: http://127.0.0.1:{port}
+    variables:
+      port:
+        description: Replace this example with the ephemeral port supplied by the host.
+        default: '8787'
+paths:
+  /v2/presence:
+    get:
+      operationId: readPresence
+      summary: Read the current snapshot of the authenticated project
+      security:
+        - localToken: []
+      parameters:
+        - name: X-Pulse-Project
+          in: header
+          description: Optional assertion of the expected project. This cannot select another project.
+          schema: {type: string, minLength: 1}
+      responses:
+        '200':
+          description: An empty project starts at revision zero. Reads reconcile expiry before computing the count.
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [revision, cursor, availableCount, sessions]
+                properties:
+                  revision:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                    description: Committed project revision in this store generation.
+                  cursor:
+                    type: string
+                    pattern: '^[A-Za-z0-9_-]{43}$'
+                    description: Opaque handle for this project, generation and revision. Refetch the snapshot after a reset or gap.
+                  availableCount:
+                    type: integer
+                    minimum: 0
+                    description: Number of live, idle, unassigned sessions with clear interaction.
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [sessionId, liveness, activity, assignment, interaction]
+                      properties:
+                        sessionId:
+                          type: string
+                          pattern: '^[A-Za-z0-9_-]{43}$'
+                          description: Opaque session incarnation handle scoped to the listener.
+                        liveness: {type: string, enum: [live, unknown, ended]}
+                        activity: {type: string, enum: [idle, busy, unknown]}
+                        assignment: {type: string, enum: [assigned, unassigned, unknown]}
+                        interaction: {type: string, enum: [pending, clear, unknown]}
+              examples:
+                empty:
+                  value:
+                    revision: 0
+                    cursor: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                    availableCount: 0
+                    sessions: []
+                populated:
+                  value:
+                    revision: 5
+                    cursor: BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
+                    availableCount: 1
+                    sessions:
+                      - sessionId: CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
+                        liveness: live
+                        activity: idle
+                        assignment: unassigned
+                        interaction: clear
+                      - sessionId: DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
+                        liveness: live
+                        activity: unknown
+                        assignment: unknown
+                        interaction: unknown
+        '401':
+          description: Missing, invalid, duplicate or expired bearer credential.
+          headers:
+            WWW-Authenticate:
+              schema: {type: string, const: Bearer}
+        '403':
+          description: Project scope mismatch or duplicate project header.
+        '404':
+          description: Unknown path or unexpected query string.
+        '405':
+          description: Read-only endpoint. Only GET is supported.
+          headers:
+            Allow:
+              schema: {type: string, const: GET}
+        '503':
+          description: Snapshot unavailable. No internal details are returned.
+components:
+  securitySchemes:
+    localToken:
+      type: http
+      scheme: bearer
+      description: Native host read grant. Expires at the configured instant.
