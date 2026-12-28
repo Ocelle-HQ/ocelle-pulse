@@ -2,6 +2,25 @@
 
 After a restart, a client can resume from the last committed revision. An expired session stops contributing to the available count even when no collector reconnects. A retained assignment records an observation only. Pulse never changes a work item.
 
+## Select storage at host startup
+
+A host that depends on `pulse-sqlite` can open one authorized project at a time through `dev.ocelle.pulse.sqlite.ProjectStore`. The current preview launcher still uses memory. The host supplies the exact mode, directory, replay window and evaluation time before admitting observations.
+
+```java
+try (var store = ProjectStore.open(authorizedProject, "sqlite", directory, Duration.ofMinutes(5), now)) {
+    var presence = new Presence(store);
+    var snapshot = presence.snapshot(authorizedProject, now);
+    // Serve this project, then stop admission and drain calls before leaving the block.
+}
+```
+
+- Use `"memory"` with a null directory for a fresh empty generation on each open.
+- Use `"sqlite"` with an existing private local directory on Linux. Supply its absolute, canonical path with mode `0700`. Use a directory owned by the service account under a trusted parent. Keep other writers out, including during startup. The factory checks the directory and rejects links to the database or journal files. These checks cannot protect against concurrent file replacement. Use only a trusted filesystem.
+- SQLite opens `presence.db` inside that directory. The host chooses the location independently of project IDs, requests and agent inputs. An absent database starts a new generation. Verify the expected file and generation separately before reconnecting clients after a restore.
+- Open evaluates expiry and retention immediately and can migrate a database. Back up first. A failed open raises `Cannot open presence store`. Stop startup and diagnose privately. No automatic fallback occurs. A schema upgrade may already have committed before a project read fails.
+
+The returned `PresenceStore` rejects reads and writes for other projects. Close revokes retained references, releases in-memory state and can be repeated safely. Do not call back into the store from a change function. Disk connections close after each operation. Follow the recovery steps below to restore a backup with a new generation.
+
 ## Using the adapter
 
 Add the public Gradle project `pulse-sqlite` to the composition root. Pass an application-owned local path in an existing, access-restricted directory. Java 25 loads the driver's native SQLite library. For a classpath launch, enable native access for the unnamed module with `--enable-native-access=ALL-UNNAMED`.
