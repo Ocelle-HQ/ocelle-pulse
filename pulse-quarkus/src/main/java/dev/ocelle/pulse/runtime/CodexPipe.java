@@ -20,13 +20,16 @@ final class CodexPipe {
 
     static Scope inherited(String project, String source) throws IOException {
         var scope = new Scope(project, CODEX, source);
-        boolean pipe = java.io.File.separatorChar == '\\'
-                ? WindowsInput.isPipe()
-                : Files.readSymbolicLink(Path.of("/proc/self/fd/0")).toString().startsWith("pipe:[");
-        if (!pipe) {
+        if (!isPipe(java.io.File.separatorChar)) {
             throw new IOException("Expected an inherited pipe");
         }
         return scope;
+    }
+
+    static boolean isPipe(char separator) throws IOException {
+        return separator == '\\'
+                ? WindowsInput.isPipe()
+                : Files.readSymbolicLink(Path.of("/proc/self/fd/0")).toString().startsWith("pipe:[");
     }
 
     /** Fail closed on EOF, malformed framing, expired authority or failed admission. */

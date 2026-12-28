@@ -3,7 +3,7 @@ package dev.ocelle.pulse.runtime;
 
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
@@ -12,6 +12,9 @@ import java.lang.foreign.MemorySegment;
 import java.lang.invoke.MethodHandles;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -38,6 +41,27 @@ class WindowsInputTest {
                 throws ReflectiveOperationException {
             var target = MethodHandles.lookup().findVirtual(Kernel.class, name, descriptor.toMethodType());
             return Linker.nativeLinker().upcallStub(target.bindTo(this), descriptor, arena);
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void missingWindowsProviderReportsOnlyAnUnsupportedCapability() {
+        var failure = assertThrows(UnsupportedOperationException.class, () -> CodexPipe.isPipe('\\'));
+        assertEquals("Windows input provider unavailable", failure.getMessage());
+        assertNull(failure.getCause());
+    }
+
+    @Test
+    void missingExportsFailClosedWithoutMaskingFatalErrors() {
+        try (var arena = Arena.ofConfined()) {
+            var failure = assertThrows(UnsupportedOperationException.class,
+                    () -> WindowsInput.inspect(name -> Optional.empty(), arena));
+            assertEquals("Cannot inspect supervisor input", failure.getMessage());
+            assertNull(failure.getCause());
+            var fatal = new AssertionError("unrecoverable");
+            assertSame(fatal, assertThrows(AssertionError.class,
+                    () -> WindowsInput.inspect(name -> { throw fatal; }, arena)));
         }
     }
 
