@@ -23,6 +23,26 @@ public final class Sessions {
         this.replayWindow = replayWindow;
     }
 
+    /** Fork working state for an isolated transition. Only immutable keys and values are shared. */
+    public Sessions copy() {
+        var candidate = new Sessions(replayWindow);
+        candidate.closed.addAll(closed);
+        evidence.forEach((key, sources) -> {
+            Map<String, SourceEvidence> detached = new HashMap<>();
+            sources.forEach((source, value) -> detached.put(source, value.copy()));
+            candidate.evidence.put(key, detached);
+        });
+        return candidate;
+    }
+
+    /** Include ended incarnations for clients that need to distinguish expiry from termination. */
+    public Map<Key, Session> snapshot(Instant now) {
+        Map<Key, Session> result = new HashMap<>();
+        evidence.keySet().forEach(key -> result.put(key, snapshot(key, now)));
+        closed.forEach(key -> result.put(key, snapshot(key, now)));
+        return Map.copyOf(result);
+    }
+
     /**
      * Only accepted observations reserve their scoped event ID during the replay window,
      * even after newer evidence supersedes them. A conflicting reuse throws.

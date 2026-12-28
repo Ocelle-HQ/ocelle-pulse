@@ -16,6 +16,13 @@ final class SourceEvidence {
         this.sequenced = sequenced;
     }
 
+    SourceEvidence copy() {
+        var candidate = new SourceEvidence(sequenced);
+        candidate.seen.putAll(seen);
+        candidate.facts.putAll(facts);
+        return candidate;
+    }
+
     // A tie cannot extend availability or clear a blocker while any tied evidence is fresh.
     record Reading(Observation event, Instant earliest, Instant latest, boolean conflict) {
         Reading(Observation event) {
