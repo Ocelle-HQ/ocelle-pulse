@@ -50,11 +50,15 @@ class Bootstrap {
         LOG.infof("Pulse ready: %d", snapshot.sessions().size());
     }
 
-    synchronized Snapshot read(String token) {
+    synchronized Supervised supervisor() {
         if (host == null) {
             throw new SecurityException("Access denied");
         }
-        return host.read(token);
+        return host;
+    }
+
+    synchronized Snapshot read(String token) {
+        return supervisor().read(token);
     }
 
     @Shutdown
