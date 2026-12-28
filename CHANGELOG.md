@@ -13,3 +13,5 @@
 - **Local clients can now read presence from an authenticated loopback endpoint (#6).** The v2 snapshot separates unknown assignment from unassigned work and returns a revision and a scoped cursor.
 
 - **Local readers can now detect missed updates after reconnecting (#7).** A scoped event signals a newer revision. Clients refresh their snapshot after a change or an invalid cursor.
+
+- **Hosts can now look up a Spec Kit task by feature and project (#13).** Checkbox state alone cannot establish ownership or change session liveness.
