@@ -33,6 +33,16 @@ var snapshot = presence.snapshot(authorizedProject, now);
 
 Supply a nondecreasing evaluation time per project. A clock rollback requires correcting the clock and retrying. Keep the replay duration unchanged across opens. Scope the project and validate incoming identifiers and timestamps before calling the application. This file contains local metadata in plaintext. Keep backups private. Map storage failures to generic client errors. Never return or log raw database exceptions, SQL, file paths or persisted values.
 
+## Windows storage verification
+
+Use Java 25 with `--enable-native-access=ALL-UNNAMED` as a standard Windows x64 user. Supply a canonical local NTFS data directory under a trusted parent. The process account must own the directory and have full control inherited by files and subdirectories. Only that account, SYSTEM and local Administrators may have access. Exclude reparse points, hard links and network locations.
+
+A Windows `ProjectStore` holds an exclusive lock on `presence.lock` across JDBC connections. The empty marker remains after close. Leave it in place. A second host must wait until the first closes and releases the lock. Other SQLite tools do not honor this lock. Stop them before startup. Keep the directory exclusive throughout the launch.
+
+Before each operation the host rechecks the directory, marker and database identities and validates existing journal, WAL and shared memory files. Stop the host if validation fails. Inspect the directory offline. Identity checks cannot prevent simultaneous path manipulation.
+
+Run `.\gradlew.bat --max-workers=2 :pulse-sqlite:test` with a local NTFS temporary directory. The tests use Windows `icacls.exe` on disposable directories, verify the pinned JDBC engine, reject a second Windows host and a non-inheritable ACL, then exercise restart and offline recovery. The [packaged host rehearsal](https://github.com/Ocelle-HQ/ocelle-pulse/issues/70) remains a separate release requirement.
+
 ## Commit and expiry
 
 Each operation opens a connection, waits up to three seconds for a lock and starts a SQLite `BEGIN IMMEDIATE` transaction before checking the generation and project revision. A stale writer must reload the snapshot before retrying. A false or failed change leaves the previous publication intact.

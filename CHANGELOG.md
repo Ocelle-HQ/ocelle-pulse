@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Windows supervisors can test a private SQLite store on NTFS (#68).** The [project store](docs/sqlite.md#windows-storage-verification) now checks Windows access rules and holds a writer lock. The old POSIX check prevented opening the database. Packaged Windows verification is pending in #70.
+
 - **Operators can compare the runtime and tools used in native and OCI rehearsals (#60).** Earlier reports left the full harness revision uncertain. The [manual evidence guide](tools/evidence/README.md) records both revisions and checks their input fingerprints.
 
 - **Linux operators can rehearse a supervised JVM upgrade and rollback before release (#15).** The preview tested two copies of one build. The [release workflow](docs/release.md) now checks two versions and requires approval before signing and publishing the tested ZIP.
