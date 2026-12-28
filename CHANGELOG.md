@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Hosts can select memory or SQLite for one authorized project (store-selection, #37).** The new closeable store checks the selected project at startup and stops on storage errors. The preview launcher keeps its in-memory behavior.
+
 - **Developers can rehearse a local Linux JVM installation (#15).** The offline bundle includes a time-limited loopback launcher, runtime inventory and checksum. Publication remains a separate maintainer action.
 
 - **Hosts can opt in to Claude Code activity updates (#9).** The hook forwards a session pseudonym and a verified event name. A finished turn cannot establish that the agent is free.
