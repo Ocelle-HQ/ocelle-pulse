@@ -14,6 +14,8 @@
 
 - **Local presence now survives a restart with SQLite (#5).** Reopening a store keeps the last committed revision and rechecks expiry before reporting availability.
 
+- **Hosts can opt in to Gemini CLI activity updates (#11).** The hook forwards a session pseudonym and a verified event name. A finished turn cannot establish that the agent is free.
+
 - **Readers now get session state and the available count at the same revision (#4).** The in-memory store rejects competing writes at a stale revision and reconciles expiry before returning a snapshot.
 
 - **Local clients can now read presence from an authenticated loopback endpoint (#6).** The v2 snapshot separates unknown assignment from unassigned work and returns a revision and a scoped cursor.
