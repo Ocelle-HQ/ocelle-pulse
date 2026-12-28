@@ -46,6 +46,18 @@ public abstract class PresenceHttpContract {
     protected interface Host extends AutoCloseable {
         int port();
         String token();
+
+        /** Process hosts may write to their isolated store from the test process. */
+        default void observe(Presence presence, Signal signal) {
+            var event = new Observation("source", signal.name(), OptionalLong.empty(), NOW, EXPIRY, signal);
+            presence.observe(presence.snapshot(PROJECT, NOW).position(),
+                    new Key(PROJECT, "runtime", "session", "incarnation"), event, NOW);
+        }
+
+        default void invalidateGrant() {
+            // In-process hosts already use the controlled clock. Child processes override this hook.
+        }
+
         @Override void close();
     }
 
@@ -58,12 +70,12 @@ public abstract class PresenceHttpContract {
         try (var host = open(presence, PROJECT, EXPIRY, InstantSource.fixed(NOW));
              var reader = new Reader(host)) {
             var initial = reader.snapshot(0);
-            observe(presence, Signal.START);
+            host.observe(presence, Signal.START);
             reader.frame(initial, "event: presence.changed.v2\ndata: {\"revision\":1}");
             var applied = reader.snapshot(1);
-            observe(presence, Signal.IDLE);
-            observe(presence, Signal.UNASSIGNED);
-            observe(presence, Signal.CLEAR);
+            host.observe(presence, Signal.IDLE);
+            host.observe(presence, Signal.UNASSIGNED);
+            host.observe(presence, Signal.CLEAR);
             reader.get(EVENTS, applied, host.token(), 409);
             reader.frame(reader.snapshot(4), ": current");
         }
@@ -80,14 +92,9 @@ public abstract class PresenceHttpContract {
             reader.denied(cursor, null);
             reader.denied(cursor, "invalid");
             clock.set(EXPIRY);
+            host.invalidateGrant();
             reader.denied(cursor, host.token());
         }
-    }
-
-    private static void observe(Presence presence, Signal signal) {
-        var event = new Observation("source", signal.name(), OptionalLong.empty(), NOW, EXPIRY, signal);
-        presence.observe(presence.snapshot(PROJECT, NOW).position(),
-                new Key(PROJECT, "runtime", "session", "incarnation"), event, NOW);
     }
 
     private static final class Reader implements AutoCloseable {

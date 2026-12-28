@@ -1,8 +1,8 @@
 # Check the Quarkus host on Linux
 
 A trusted Linux supervisor can keep one project open across credential renewals.
-This host exposes no HTTP routes and accepts no external observations yet.
-Use the [local launcher](local-service.md) for authenticated HTTP snapshots.
+Opt in to the v2 HTTP listener for authenticated snapshots and finite events.
+The [original local launcher](local-service.md) remains available separately.
 With no host settings the packaged process runs the original empty CDI probe.
 
 ## Run one supervised project
@@ -37,11 +37,42 @@ Send SIGTERM to stop the service and wait for exit before starting another
 instance. Normal shutdown revokes access and removes the private handoff.
 After an abrupt exit, confirm the old process has stopped and use a fresh
 runtime directory. Never reuse a stale token. Remove only your own abandoned
-handoff files. To return to the original probe, omit all four host variables.
+handoff files. To return to the original probe, omit all host variables.
+
+## Enable the supervised HTTP listener
+
+Add `PULSE_API=true` to the launch environment above. The supervisor must
+start the packaged production application with a clean environment and
+capture its standard output. Wait for the production startup message and
+take the port from `Listening on: http://127.0.0.1:<port>` for this process.
+Use only that numeric port on IPv4 loopback. Never follow redirects, forward
+requests to a proxy or trust a URI from a previous launch. The listener binds
+an ephemeral port and refuses to start without supervision. Omitting
+`PULSE_API` keeps the original transport-free behavior.
+
+Read the grant from the private file described above. Send it as a bearer
+credential on `GET /v2/presence` and use the returned cursor to
+[resume finite events](live-updates.md) on `GET /v2/presence/events`.
+The optional `X-Pulse-Project` header asserts the expected project.
+On a 401, reopen the grant file and retry with fresh authority. A 409 requires
+a new snapshot. The listener uses HTTP/1.1 so a single SSE frame can close
+the connection explicitly. Queries, v1, development pages and schema routes
+are unavailable. No public OpenAPI endpoint or Swagger UI is needed.
+
+For rollback, stop the process, omit `PULSE_API` and use a fresh runtime
+directory. The preview launcher can serve a separate in-memory project.
+It cannot recover a supervised SQLite project.
 
 ## Run the packaged check
 
-From the repository root with JDK 25 on PATH and Python 3 installed, run
+The build copies the [v2 document](../contracts/openapi/v2/presence.yaml)
+into the application resources. SmallRye generates
+`pulse-quarkus/build/openapi/openapi.yaml` at build time. The schema check
+compares that result to the complete source and exercises changed documents
+as negative controls. Route behavior is verified separately through the
+[shared HTTP suite](http-conformance.md).
+
+From the repository root with JDK 25 on PATH and Python 3 with PyYAML installed, run
 
 ```sh
 ./gradlew :pulse-quarkus:check
@@ -66,12 +97,12 @@ java -jar pulse-quarkus/build/quarkus-app/quarkus-run.jar
 ```
 
 Expect `Pulse ready: 0` and the production profile. Press Ctrl+C to stop.
-The bootstrap has no HTTP extension, console UI or separate management endpoint.
+With no host settings the bootstrap opens no listener.
 Use the packaged JVM command above, since development mode can enable extra services.
 
 ## Dependency and licence review
 
-The module uses the Quarkus Gradle plugin, platform BOM and Arc extension
+The module uses the Quarkus Gradle plugin, platform BOM, Arc, REST and SmallRye OpenAPI extensions
 at 3.33.5.1. The BOM is a regular platform so the existing local adapter
 retains Jackson Core 2.23.1. The build obtains public inputs from the Gradle
 Plugin Portal and Maven Central. Gradle resolves the plugin when configuring

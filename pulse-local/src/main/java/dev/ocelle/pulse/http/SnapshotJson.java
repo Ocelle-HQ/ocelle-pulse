@@ -16,13 +16,13 @@ import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 
 /** Only decimal counts, enum literals and base64url handles can enter the wire format. */
-final class SnapshotJson {
+public final class SnapshotJson {
     private static final int CATCH_UP = 2;
     private static final String RETRY = "retry: 3000\n";
     private static final String ALGORITHM = "HmacSHA256";
     private final SecretKey key;
 
-    SnapshotJson() throws GeneralSecurityException {
+    public SnapshotJson() throws GeneralSecurityException {
         key = KeyGenerator.getInstance(ALGORITHM).generateKey();
     }
 
@@ -47,7 +47,7 @@ final class SnapshotJson {
     }
 
     /** One finite response per request. Recompute recent handles without a replay buffer. */
-    Optional<byte[]> event(Snapshot.Position current, List<String> supplied) {
+    public Optional<byte[]> event(Snapshot.Position current, List<String> supplied) {
         if (supplied.size() != 1) {
             return Optional.empty();
         }
@@ -75,7 +75,7 @@ final class SnapshotJson {
                 facts.interaction().name().toLowerCase(Locale.ROOT));
     }
 
-    byte[] encode(Snapshot snapshot) {
+    public byte[] encode(Snapshot snapshot) {
         var sessions = snapshot.sessions().entrySet().stream()
                 .map(entry -> session(entry.getKey(), entry.getValue()))
                 .sorted().collect(Collectors.joining(","));

@@ -218,7 +218,7 @@ final class Supervised implements AutoCloseable {
         return store.reconcile(project, authorize(token));
     }
 
-    private Instant authorize(String token) {
+    synchronized Instant authorize(String token) {
         Instant at = now();
         if (current == null || !at.isBefore(expiry) || token == null || token.length() != current.length
                 || !MessageDigest.isEqual(current, token.getBytes(StandardCharsets.UTF_8))) {
