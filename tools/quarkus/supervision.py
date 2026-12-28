@@ -24,7 +24,7 @@ def launch(parent, mode, refuse=False):
     handoff = run / "read.token"
     data = parent / "data"
     env = {key: value for key, value in os.environ.items() if not key.startswith("PULSE_")}
-    env.update(PULSE_STORE=mode, PULSE_PROJECT="example", PULSE_RUN_DIR=str(run))
+    env.update(PULSE_STORE=mode, PULSE_PROJECT="private-project-marker", PULSE_RUN_DIR=str(run))
     if mode == "sqlite":
         env["PULSE_DATA_DIR"] = str(data)
     with tempfile.TemporaryFile() as output, subprocess.Popen(
@@ -55,6 +55,8 @@ def launch(parent, mode, refuse=False):
             log = output.read()
             require(b"Pulse stopped" in log, "Missing shutdown callback")
             require(grant not in log, "Grant in process output")
+            require(os.fsencode(parent) not in log, "Host path in process output")
+            require(b"private-project-marker" not in log, "Project in process output")
             require(not run.exists(), "Stale runtime directory")
             return grant
         except subprocess.TimeoutExpired:

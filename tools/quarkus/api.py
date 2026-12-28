@@ -79,6 +79,10 @@ def verify():
                 path = "/v2/presence"
                 for denied in ("/q/openapi", "/q/swagger-ui", "/q/dev-ui", "/v1/presence", path + "?x=1"):
                     request(port, denied, 404)
+                for denied in ("/q/health", "/q/health/live", "/q/health/ready", "/q/health/started",
+                               "/q/metrics", "/health", "/metrics"):
+                    request(port, denied, 404)
+                    request(port, denied, 404, token)
                 for method in ("HEAD", "OPTIONS", "POST", "PUT", "DELETE"):
                     request(port, path, 405, token, method)
                 request(port, path, 401)
