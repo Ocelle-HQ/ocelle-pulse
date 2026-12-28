@@ -87,6 +87,49 @@ renew access beyond 900 seconds offline. The preview smoke runs separately.
 A manual Quarkus release dispatch on main with publish unchecked runs the
 same checks and retains the candidate for three days.
 
+## Rehearse on Windows
+
+Windows verification is pending. Before v0.1.0, require [#66](https://github.com/Ocelle-HQ/ocelle-pulse/issues/66)
+and passing Linux and Windows evidence for the same revision and ZIP.
+A successful Linux build or an unconfigured probe alone cannot establish
+Windows support.
+
+1. Once #67 is merged, use a successful **Quarkus release** rehearsal on
+   main with publication disabled. Copy the run ID and lowercase ZIP SHA-256
+   from its summary. The three-day artifact must still exist.
+2. On that same main commit, dispatch **Windows package rehearsal** with
+   those values. Confirm the ten-minute cap for one Windows x64 hosted job.
+   Confirmation defaults off. A skipped job supplies no evidence. Use a
+   new dispatch for each attempt. This workflow cannot publish.
+3. The job checks the Linux run and verifies the unchanged Linux-named JVM
+   ZIP with the release verifier. PowerShell provisions a temporary local
+   user on the disposable VM. The supervisor rejects Administrators membership
+   and requires fixed NTFS storage. The Java 25 process must listen only on
+   IPv4 loopback and enforce 401, 200 and 403. Both stores must rotate with
+   an open reader, reject the old grant, accept synthetic pipe input and
+   stop cleanly. SQLite must restore the busy session and reject the previous
+   grant and cursor. Forced cleanup fails the run.
+4. Save both run links, revision, archive digest, Windows build, JDK and
+   check matrix. Keep child output and grants private. Record skipped and
+   missing results separately. The summary measures the worker step only.
+
+After completion set RUN to the Windows run ID. This single-job workflow
+has equal elapsed and aggregate runner minutes, including setup and cleanup.
+Record each dispatch separately, including cancelled attempts. Sum runner
+minutes across attempts and report the Linux rehearsal separately.
+
+```bash
+gh api "repos/Ocelle-HQ/ocelle-pulse/actions/runs/$RUN/attempts/1/jobs" --jq '
+  if .total_count == 1 and .jobs[0].name == "windows" and
+     .jobs[0].status == "completed" and .jobs[0].conclusion != "skipped"
+  then .jobs[0] | (((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)) / 60) as $m |
+    {result: .conclusion, elapsed_minutes: $m, runner_minutes: $m}
+  else error("Incomplete Windows timing") end'
+```
+
+For offline regression checks run `python3 -B -m unittest discover -s tools/quarkus`
+and `pwsh -NoProfile -File tools/quarkus/test_windows.ps1`. Neither starts a Windows job.
+
 ## Publish after review
 
 Configure the release environment for tags only with the pattern

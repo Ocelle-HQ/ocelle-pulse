@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Operators can rehearse the Linux-tested ZIP on Windows before release (#70).** The [manual Windows job](docs/release.md#rehearse-on-windows) checks renewal, producer input and SQLite recovery under a standard account. Native results are pending.
+
 - **Windows supervisors can test inherited producer input independently of host startup (#69).** The [input adapter](docs/quarkus-bundle.md#optional-private-producer) now checks the Windows standard handle instead of looking for Linux procfs. Packaged Windows startup remains under verification in #66.
 
 - **Operators can compare the runtime and tools used in native and OCI rehearsals (#60).** Earlier reports left the full harness revision uncertain. The [manual evidence guide](tools/evidence/README.md) records both revisions and checks their input fingerprints.

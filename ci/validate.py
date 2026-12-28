@@ -23,6 +23,8 @@ for name in filter(None, files):
         for line in path.read_text().splitlines():
             if 'uses:' in line and not re.search(r'uses: [\w./-]+@[0-9a-f]{40}( |$)', line):
                 errors.append(f'{name}: pin actions by commit')
+            if name == '.github/workflows/windows.yml' and line == '    runs-on: windows-2025':
+                continue
             if 'runs-on:' in line and not re.fullmatch(r'\s*runs-on: (ubuntu-24.04|\$\{\{ matrix.os \}\})', line):
                 errors.append(f'{name}: review runner choice')
 wrapper = pathlib.Path('gradle/wrapper/gradle-wrapper.properties').read_text()

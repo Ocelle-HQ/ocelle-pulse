@@ -1,0 +1,59 @@
+name: Windows package rehearsal
+on:
+  workflow_dispatch:
+    inputs:
+      linux_run:
+        description: Successful Quarkus release rehearsal run ID on this main revision
+        type: string
+        required: true
+      sha256:
+        description: ZIP SHA-256 from the Linux job summary
+        type: string
+        required: true
+      confirm:
+        description: Approve one Windows x64 job capped at 10 runner-minutes
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: pulse-windows
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: >-
+      github.repository == 'Ocelle-HQ/ocelle-pulse' &&
+      github.ref == 'refs/heads/main' && inputs.confirm && github.run_attempt == '1'
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      LINUX_RUN: ${{ inputs.linux_run }}
+      ZIP_SHA: ${{ inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require Linux evidence for this revision
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/quarkus/windows.ps1 -Preflight
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.linux_run }}
+          name: pulse-${{ github.sha }}-${{ steps.source.outputs.attempt }}
+          path: candidate
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '25.0.5+8'
+          architecture: x64
+      - name: Verify the package and exercise both stores as a standard user
+        env:
+          HOST_TYPE: ${{ runner.environment }}
+        run: ./tools/quarkus/windows.ps1
