@@ -8,6 +8,8 @@
 
 - **Hosts can now distinguish current Spec Kitty claims from past implementers (#12).** Only fresh evidence linking a work package to one live session confirms an association.
 
+- **Hosts can opt in to Codex CLI activity updates (#10).** The hook forwards a session pseudonym and a verified event name. A finished turn cannot establish that the agent is free.
+
 - **Pulse now counts only sessions with fresh evidence that they are available (#3).** An idle session can still hold work or wait for permission. Either condition keeps it out of the available count, as does a missing or expired signal.
 
 - **Local presence now survives a restart with SQLite (#5).** Reopening a store keeps the last committed revision and rechecks expiry before reporting availability.
