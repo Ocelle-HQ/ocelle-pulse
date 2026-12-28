@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: EUPL-1.2
+// Loaded only by diagnose.py. Resolve the project's locked and verified test dependencies.
+gradle.beforeProject { project ->
+    if (project.path == ':pulse-domain') {
+        project.tasks.register('expiryClasspath') {
+            doLast {
+                def destination = project.providers.gradleProperty('expiryOutput').get()
+                new File(destination).text = project.configurations.testRuntimeClasspath.asPath
+            }
+        }
+    }
+}
