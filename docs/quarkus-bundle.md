@@ -68,6 +68,14 @@ source handles. The host fixes the provider to Codex and creates one scoped
 launch. Only the trusted supervisor may hold the write end. Close unused
 descriptors and never pass the pipe to untrusted processes.
 
+Linux checks stdin through procfs. The Windows adapter uses Java 25 native
+access to inspect the existing standard input handle. Supply the read end of
+a Win32 `CreatePipe` pipe. Pulse checks for a readable, single-instance
+byte pipe on the server end without consuming the first frame. A file,
+console or unavailable handle fails startup. A named pipe can share these
+properties. They do not authenticate the writer. The supervisor must control handle inheritance.
+Full Windows host support still requires the packaged rehearsal in #70.
+
 Send only [projected Codex records](observations.md). Each ASCII line
 contains SessionStart, UserPromptSubmit or Stop, a tab, a 32-character
 lowercase hexadecimal session handle and LF. Never send raw hook JSON.

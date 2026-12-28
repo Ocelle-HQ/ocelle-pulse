@@ -16,6 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 class CodexPipeTest {
@@ -73,6 +75,7 @@ class CodexPipeTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void validConfigurationStillRequiresAnAnonymousPipe() throws IOException {
         var stdin = Path.of("/proc/self/fd/0");
         if (Files.isSymbolicLink(stdin) && Files.readSymbolicLink(stdin).toString().startsWith("pipe:[")) {
