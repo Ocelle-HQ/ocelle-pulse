@@ -23,6 +23,10 @@ separately. The build checks SHA-256
 `d792848db26f1602f0a5cf2cd9279d9a652d32ab450d891ce616c9ca67e359d0`
 before extraction. Supply the trusted JVM digest from the original build.
 
+Before building, [record the rehearsal inputs](../tools/evidence/README.md)
+with `target=native`, `ARCHIVE="$JVM_ZIP"` and `SHA256="$JVM_SHA256"`.
+Check them again after the guest exits and retain the run summary.
+
 ```sh
 timeout 30m tools/native/build.sh "$GRAAL_ARCHIVE" "$JVM_ZIP" "$JVM_SHA256"
 ```
@@ -76,6 +80,14 @@ runtime and data directories. Keep the original data untouched. The
 in-memory use case. No cross-version database migration is tested.
 
 ## Local evidence for #44
+
+[PR #58](https://github.com/Ocelle-HQ/ocelle-pulse/pull/58) records this
+comparison. The retained manifest matches the digest below. Its inputs.txt
+fingerprints for build.sh, package.sh and config/reachability-metadata.json
+match the [files at 24e57a9](https://github.com/Ocelle-HQ/ocelle-pulse/tree/24e57a947acdc3824682b878c85a6c46d6db21c3/tools/native).
+The exact external tooling revision and full rehearsal script fingerprints
+were not retained. The three matches establish file equality only.
+See also the [separate container run](oci.md#local-evidence-for-45).
 
 Both candidates used Pulse [13ab652](https://github.com/Ocelle-HQ/ocelle-pulse/tree/13ab652a71ceb140e37b75e7ca9ae99378e4f1c3).
 For the comparison, the native scripts ran from outside that clean
