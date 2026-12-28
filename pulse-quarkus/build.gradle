@@ -1,12 +1,12 @@
 buildscript { configurations.classpath { resolutionStrategy.activateDependencyLocking() } }
 
 plugins {
-    id 'io.quarkus' version '3.33.5.1'
+    id 'io.quarkus' version '4.0.2.1'
 }
 
 dependencies {
     implementation project(':pulse-sqlite')
-    implementation platform('io.quarkus.platform:quarkus-bom:3.33.5.1')
+    implementation platform('io.quarkus.platform:quarkus-bom:4.0.2.1')
     implementation 'io.quarkus:quarkus-arc'
     implementation 'io.quarkus:quarkus-rest'
     implementation 'io.quarkus:quarkus-smallrye-openapi'
