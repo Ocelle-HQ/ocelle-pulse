@@ -33,7 +33,7 @@ class CodexPipeTest {
         var bootstrap = new Bootstrap(Bootstrap.queries());
         var settings = Map.of("PULSE_STDIN_SOURCE", "private-input-marker");
         var failure = assertThrows(IllegalStateException.class, () -> bootstrap.start(settings, () -> now));
-        assertEquals("Cannot start Pulse host", failure.getMessage());
+        assertEquals("Cannot start Pulse host [invalid-configuration]", failure.getMessage());
         assertNull(failure.getCause());
     }
 
@@ -90,7 +90,7 @@ class CodexPipeTest {
         var env = new HashMap<>(settings());
         env.put(CodexPipe.SETTING, "private-source-marker");
         var failure = assertThrows(IllegalStateException.class, () -> Supervised.open(env, () -> now));
-        assertEquals("Cannot start Pulse host", failure.getMessage());
+        assertEquals("Cannot start Pulse host [invalid-configuration]", failure.getMessage());
         assertNull(failure.getCause());
         assertFalse(Files.exists(home.resolve("run")));
     }
