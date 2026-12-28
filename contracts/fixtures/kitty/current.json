@@ -1,0 +1,14 @@
+{
+  "mission_slug": "example-01ABCDE1",
+  "total_wps": 1,
+  "work_packages": [
+    {
+      "id": "WP01",
+      "lane": "in_progress",
+      "agent": "synthetic",
+      "resolved_role": "implementer",
+      "stale": {"status": "fresh"},
+      "is_stale": false
+    }
+  ]
+}
