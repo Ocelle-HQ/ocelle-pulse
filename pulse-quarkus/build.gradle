@@ -1,0 +1,20 @@
+buildscript { configurations.classpath { resolutionStrategy.activateDependencyLocking() } }
+
+plugins {
+    id 'io.quarkus' version '3.33.5.1'
+}
+
+dependencies {
+    implementation project(':pulse-local')
+    implementation platform('io.quarkus.platform:quarkus-bom:3.33.5.1')
+    implementation 'io.quarkus:quarkus-arc'
+}
+
+if (System.getProperty('os.name') == 'Linux') {
+    def smoke = tasks.register('bootstrapSmoke', Exec) {
+        dependsOn tasks.named('quarkusBuild')
+        workingDir rootProject.projectDir
+        commandLine 'python3', 'tools/quarkus/smoke.py'
+    }
+    check.dependsOn smoke
+}
