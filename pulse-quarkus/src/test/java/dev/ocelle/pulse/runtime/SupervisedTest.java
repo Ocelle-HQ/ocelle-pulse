@@ -4,6 +4,7 @@ package dev.ocelle.pulse.runtime;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -35,6 +36,51 @@ class SupervisedTest {
 
     private Supervised open() {
         return Supervised.open(memory(), () -> now);
+    }
+
+    private void rejected(Map<String, String> settings, java.time.InstantSource clock, String expected) {
+        var failure = assertThrows(IllegalStateException.class, () -> Supervised.open(settings, clock));
+        assertEquals(expected, failure.getMessage());
+        assertNull(failure.getCause());
+        assertEquals(0, failure.getSuppressed().length);
+        assertFalse(Files.exists(run()));
+    }
+
+    @Test
+    void reportsOnlyConfirmedConfigurationErrors() {
+        String invalid = "Cannot start Pulse host [invalid-configuration]";
+        rejected(Map.of(PROJECT, "private-project-marker"), () -> now, invalid);
+        var settings = new HashMap<>(memory());
+        settings.put(MODE, "private-mode-marker");
+        rejected(settings, () -> now, invalid);
+        settings.put(MODE, "memory");
+        settings.put(DATA, "private-data-marker");
+        rejected(settings, () -> now, invalid);
+        rejected(memory(), () -> { throw new IllegalArgumentException("private-clock-marker"); },
+                "Cannot start Pulse host");
+    }
+
+    @Test
+    void distinguishesAtomicMoveRefusalFromOrdinaryIoWithoutPrivatePaths() {
+        var refusal = new AtomicMoveNotSupportedException("private-source", "private-target", "private-reason");
+        var failure = Supervised.unavailable(refusal);
+        assertEquals("Cannot start Pulse host [unsupported-capability]", failure.getMessage());
+        assertNull(failure.getCause());
+        var other = Supervised.unavailable(new IOException("private-reason", refusal));
+        assertEquals("Cannot start Pulse host", other.getMessage());
+        assertNull(other.getCause());
+    }
+
+    @Test
+    void distinguishesUnsupportedOperationsAndCleansUpAfterLateFailure() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        rejected(memory(), () -> {
+            if (calls.incrementAndGet() == 1) {
+                return now;
+            }
+            throw new UnsupportedOperationException("private-clock-marker");
+        }, "Cannot start Pulse host [unsupported-capability]");
+        assertEquals(2, calls.get());
     }
 
     @Test

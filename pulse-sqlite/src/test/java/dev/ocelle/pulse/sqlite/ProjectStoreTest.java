@@ -51,6 +51,20 @@ class ProjectStoreTest {
     }
 
     @Test
+    @org.junit.jupiter.api.condition.EnabledOnOs(org.junit.jupiter.api.condition.OS.LINUX)
+    void unsupportedFilesystemRetainsOnlyTheCapabilitySignal() throws IOException {
+        var archive = directory.resolve("private-marker.zip");
+        try (var fs = java.nio.file.FileSystems.newFileSystem(archive, java.util.Map.of("create", "true"))) {
+            var root = Files.createDirectory(fs.getPath("/private-marker"));
+            var error = assertThrows(ProjectStore.UnsupportedStorage.class,
+                    () -> ProjectStore.open(PROJECT, "sqlite", root, WINDOW, NOW));
+            assertEquals("Cannot open presence store", error.getMessage());
+            assertNull(error.getCause());
+            assertFalse(Files.exists(root.resolve(DATABASE)));
+        }
+    }
+
+    @Test
     void memoryRevokesRetainedPortsAndStartsFresh() {
         var memory = ProjectStore.open(PROJECT, "memory", null, WINDOW, NOW);
         var reader = new Presence(memory);

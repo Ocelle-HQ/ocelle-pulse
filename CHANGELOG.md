@@ -8,6 +8,8 @@
 
 - **Studio integrators can test the Linux x64 host without installing Java (#44).** The [native rehearsal](docs/native.md) checks an executable and its SQLite library against the same office workload as the JVM bundle.
 
+- **Supervisors can distinguish invalid launch settings from unsupported host operations (#71).** Both previously produced the same error. [Startup diagnostics](docs/quarkus.md#diagnose-supervised-startup) now identify known causes without revealing settings and retain the generic message for unknown failures.
+
 - **Maintainers can use one approval workflow for successive stable releases (#62).** The first workflow pinned v0.1.0. The [release workflow](docs/release.md) now checks the selected tag and builds that version.
 
 - **Studio integrators can rehearse the packaged Quarkus service offline (#43).** The new [JVM rehearsal](docs/quarkus-bundle.md) verifies the archive, drives ten sessions through a private pipe and checks grant renewal and restart. The preview remains available.

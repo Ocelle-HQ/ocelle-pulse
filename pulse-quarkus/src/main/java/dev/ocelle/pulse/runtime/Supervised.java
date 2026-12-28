@@ -19,6 +19,7 @@ import dev.ocelle.pulse.sqlite.ProjectStore;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -77,27 +78,54 @@ final class Supervised implements AutoCloseable {
         return value;
     }
 
-    static Supervised open(Map<String, String> env, InstantSource clock) {
-        try {
-            String project = required(env, PROJECT_SETTING);
-            if (!project.matches("[a-zA-Z0-9_-]{1,128}")) {
-                throw new IllegalArgumentException("Invalid project");
-            }
-            String mode = required(env, STORE_SETTING);
-            Path runtime = Path.of(required(env, RUN_SETTING));
-            Path data = env.containsKey(DATA_SETTING) ? Path.of(required(env, DATA_SETTING)) : null;
-            if ("sqlite".equals(mode) && data == null) {
-                throw new IllegalArgumentException("Missing data directory");
-            }
-            var pipe = env.containsKey(CodexPipe.SETTING)
-                    ? CodexPipe.inherited(project, env.get(CodexPipe.SETTING)) : null;
-            var now = clock.instant();
-            var store = ProjectStore.open(project, mode, data, Duration.ofMinutes(1), now);
-            return start(project, store, runtime, clock, now, pipe);
-        } catch (IOException | RuntimeException failure) {
-            // Path and JDBC exceptions can include private settings.
-            throw new IllegalStateException("Cannot start Pulse host");
+    private record Settings(String project, String mode, Path runtime, Path data, Scope pipe) {}
+
+    private static Settings settings(Map<String, String> env) throws IOException {
+        String project = required(env, PROJECT_SETTING);
+        String mode = required(env, STORE_SETTING);
+        Path runtime = Path.of(required(env, RUN_SETTING));
+        Path data = env.containsKey(DATA_SETTING) ? Path.of(required(env, DATA_SETTING)) : null;
+        if (!project.matches("[a-zA-Z0-9_-]{1,128}") || !runtime.isAbsolute()) {
+            throw new IllegalArgumentException("Invalid host setting");
         }
+        if ("sqlite".equals(mode)) {
+            if (data == null || !data.isAbsolute()) {
+                throw new IllegalArgumentException("Expected data directory");
+            }
+        } else if (!"memory".equals(mode) || data != null) {
+            throw new IllegalArgumentException("Invalid store settings");
+        }
+        var pipe = env.containsKey(CodexPipe.SETTING)
+                ? CodexPipe.inherited(project, env.get(CodexPipe.SETTING)) : null;
+        return new Settings(project, mode, runtime, data, pipe);
+    }
+
+    static Supervised open(Map<String, String> env, InstantSource clock) {
+        Settings launch;
+        try {
+            launch = settings(env);
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalStateException("Cannot start Pulse host [invalid-configuration]");
+        } catch (IOException | RuntimeException failure) {
+            throw unavailable(failure);
+        }
+
+        try {
+            var now = clock.instant();
+            var store = ProjectStore.open(launch.project(), launch.mode(), launch.data(), Duration.ofMinutes(1), now);
+            return start(launch.project(), store, launch.runtime(), clock, now, launch.pipe());
+        } catch (IOException | RuntimeException failure) {
+            throw unavailable(failure);
+        }
+    }
+
+    static IllegalStateException unavailable(Exception failure) {
+        // Never forward private path, provider or JDBC details to the supervisor.
+        if (failure instanceof UnsupportedOperationException || failure instanceof AtomicMoveNotSupportedException
+                || failure instanceof ProjectStore.UnsupportedStorage) {
+            return new IllegalStateException("Cannot start Pulse host [unsupported-capability]");
+        }
+        return new IllegalStateException("Cannot start Pulse host");
     }
 
     private static Supervised start(String project, ProjectStore store, Path runtime, InstantSource clock,
@@ -111,15 +139,15 @@ final class Supervised implements AutoCloseable {
         }
     }
 
-    private synchronized Supervised activate(Scope pipe) {
+    private synchronized Supervised activate(Scope pipe) throws IOException {
         try {
             timer.scheduleWithFixedDelay(this::rotate, 60, 60, TimeUnit.SECONDS);
-            rotate();
+            publishGrant();
             if (pipe != null) {
                 Thread.ofPlatform().daemon().name("pulse-stdin").start(bindPipe(pipe, System.in));
             }
             return this;
-        } catch (RuntimeException failure) {
+        } catch (IOException | RuntimeException failure) {
             close();
             throw failure;
         }
@@ -188,17 +216,21 @@ final class Supervised implements AutoCloseable {
         return observed;
     }
 
+    private void publishGrant() throws IOException {
+        byte[] secret = new byte[32];
+        random.nextBytes(secret);
+        var token = Base64.getUrlEncoder().withoutPadding().encode(secret);
+        expiry = now().plusSeconds(120);
+        handoff.publish(token);
+        current = token;
+    }
+
     synchronized void rotate() {
         if (timer.isShutdown()) {
             return;
         }
         try {
-            byte[] secret = new byte[32];
-            random.nextBytes(secret);
-            var token = Base64.getUrlEncoder().withoutPadding().encode(secret);
-            expiry = now().plusSeconds(120);
-            handoff.publish(token);
-            current = token;
+            publishGrant();
         } catch (IOException | RuntimeException failure) {
             stopDesktop(1);
             throw new IllegalStateException("Cannot refresh Pulse grant");
