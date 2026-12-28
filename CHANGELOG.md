@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Linux operators can rehearse a supervised JVM upgrade and rollback before release (#15).** The preview tested two copies of one build. The [release workflow](docs/release.md) now checks two versions and requires approval before signing and publishing the tested ZIP.
+
 - **Studio integrators can test the Linux x64 host without installing Java (#44).** The [native rehearsal](docs/native.md) checks an executable and its SQLite library against the same office workload as the JVM bundle.
 
 - **Studio integrators can rehearse the packaged Quarkus service offline (#43).** The new [JVM rehearsal](docs/quarkus-bundle.md) verifies the archive, drives ten sessions through a private pipe and checks grant renewal and restart. The preview remains available.

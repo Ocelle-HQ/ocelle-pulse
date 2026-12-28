@@ -13,12 +13,22 @@ clean
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 out=build/quarkus-distribution
+version=()
 build() {
-  ./gradlew --offline clean :pulse-quarkus:quarkusBuild :pulse-local:stageRuntime --no-build-cache --max-workers=2
+  ./gradlew --offline "${version[@]}" clean :pulse-quarkus:quarkusBuild :pulse-local:stageRuntime --no-build-cache --max-workers=2
   clean
   python3 -B tools/quarkus/bundle.py build
 }
-python3 -B -m unittest discover -s tools/quarkus -p test_bundle.py
+python3 -B -m unittest discover -s tools/quarkus
+check_candidate() {
+  python3 -B tools/quarkus/candidate.py "$out" "$(cut -d' ' -f1 "$out/SHA256SUMS")" "$revision" "$@"
+}
+if [[ ${2:-} == --release ]]; then
+  version=(-PpulseVersion=0.1.0-rc.1)
+  build
+  check_candidate --previous --extract "$tmp/previous"
+  version=(-PpulseVersion=0.1.0)
+fi
 build
 cp "$out"/{SHA256SUMS,provenance.json} "$tmp"
 build
@@ -28,6 +38,9 @@ read -r digest name < "$tmp/SHA256SUMS"
 archive="$out/$name"
 sha256sum "$archive"
 verify() { python3 -B tools/quarkus/bundle.py verify "$@"; }
+if [[ -d "$tmp/previous" ]]; then
+  check_candidate
+fi
 verify "$archive" "$digest" "$revision" --extract "$tmp/host"
 cp "$archive" "$tmp/$name"
 printf x >> "$tmp/$name"
@@ -36,10 +49,19 @@ if verify "$tmp/$name" "$digest" "$revision" || verify "$archive" "$digest" "$(p
   exit 1
 fi
 python3 -B tools/release/bundle.py
-timeout 19m unshare --user --map-root-user --net bash -ec '
-  ip link set lo up
-  python3 -B tools/quarkus/office.py --seconds "$2" java --enable-native-access=ALL-UNNAMED -jar "$1"
+# Hosted Ubuntu can restrict unprivileged user namespaces. Drop privileges
+# before running any project code inside the new network namespace.
+isolate=(unshare --user --map-root-user --net bash -ec 'ip link set lo up; exec "$@"' bash)
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+  isolate=(sudo -n unshare --net bash -ec 'ip link set lo up; exec runuser -u "$1" -- "${@:2}"'
+           bash "$(id -un)" env "PATH=$PATH")
+fi
+timeout 19m "${isolate[@]}" bash -ec '
+  if [[ -d "$1/previous" ]]; then
+    python3 -B tools/quarkus/rollback.py "$1/previous/quarkus-run.jar" "$1/host/quarkus-run.jar"
+  fi
+  python3 -B tools/quarkus/office.py --seconds "$2" java --enable-native-access=ALL-UNNAMED -jar "$1/host/quarkus-run.jar"
   python3 -B tools/release/smoke.py
-' bash "$tmp/host/quarkus-run.jar" "${1:-915}"
+' bash "$tmp" "${1:-915}"
 clean
 printf 'Verified %s in %ss\n' "$revision" "$SECONDS"

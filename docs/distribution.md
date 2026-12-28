@@ -30,7 +30,7 @@ Verify each candidate independently. Extract to a new directory. Stop the old pr
 
 ## Release boundary
 
-The read-only workflow rehearses dispatches and tags. A tag must point to a main ancestor before the rehearsal can retain the candidate as a short-lived Actions artifact. There is no publishing credential or package upload. Review the exact main revision, tag, artifact digest and provenance before any separate release decision. A future release needs a reviewed version, a trusted publication channel, signed provenance and a cross-version rollback check. Never distribute a snapshot as a stable release.
+This preview rehearsal stays local. The [Quarkus release workflow](release.md) handles reviewed tags, signed provenance and the SQLite rollback drill.
 
 ## Verify with external networking disabled
 

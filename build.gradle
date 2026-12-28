@@ -3,7 +3,7 @@ plugins {
 }
 allprojects {
     group = 'dev.ocelle.pulse'
-    version = '0.1.0-SNAPSHOT'
+    version = providers.gradleProperty('pulseVersion').getOrElse('0.1.0-SNAPSHOT')
     repositories { mavenCentral() }
 }
 subprojects {
