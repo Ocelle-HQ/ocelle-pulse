@@ -307,6 +307,29 @@ class SessionTest {
     }
 
     @Test
+    void copyIsolatesSessionEvidenceAndAcceptedIds() {
+        var original = ready(FIRST, NEXT);
+        original.observe(NEXT, event(END), NOW);
+        var candidate = original.copy();
+        var snapshot = candidate.snapshot(NOW);
+        assertEquals(2, snapshot.size());
+        assertEquals(Liveness.ENDED, snapshot.get(NEXT).liveness());
+        assertTrue(snapshot.get(FIRST).available());
+        var later = NOW.plusSeconds(1);
+        var busy = timed(BUSY, "later", later, LIMIT);
+        assertFalse(candidate.observe(FIRST, event(IDLE), later));
+        assertTrue(candidate.observe(FIRST, busy, later));
+        assertFalse(candidate.snapshot(FIRST, later).available());
+        assertTrue(original.snapshot(FIRST, later).available());
+        assertTrue(original.observe(FIRST, busy, later));
+        assertFalse(original.observe(FIRST, event(IDLE), later));
+        assertFalse(candidate.observe(NEXT, event(START), later));
+        candidate.observe(FIRST, timed(END, "done", later, LIMIT), later);
+        assertEquals(Liveness.LIVE, original.snapshot(FIRST, later).liveness());
+        assertEquals(Liveness.UNKNOWN, original.snapshot(FIRST, LIMIT).liveness());
+    }
+
+    @Test
     void domainDependsOnlyOnItselfAndTheJdk() {
         var domain = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests())
                 .importPackages("dev.ocelle.pulse.domain");
