@@ -10,7 +10,7 @@ import time
 
 from smoke import check_network
 
-JAR = Path("pulse-quarkus/build/quarkus-app/quarkus-run.jar").resolve(strict=True)
+JAR = Path("pulse-quarkus/build/quarkus-app/quarkus-run.jar").resolve()
 COMMAND = ["java", "--enable-native-access=ALL-UNNAMED", "-jar", str(JAR)]
 
 
