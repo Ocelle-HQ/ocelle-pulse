@@ -28,15 +28,16 @@ final class WindowsHandle {
     private final SymbolLookup kernel;
     private final SymbolLookup security;
 
-    private WindowsHandle(Arena arena) {
+    WindowsHandle(Arena arena, SymbolLookup kernel, SymbolLookup security) {
         this.arena = arena;
-        kernel = SymbolLookup.libraryLookup("kernel32", arena);
-        security = SymbolLookup.libraryLookup("advapi32", arena);
+        this.kernel = kernel;
+        this.security = security;
     }
 
     static String inspect(String path, boolean directory) throws IOException {
         try (var arena = Arena.ofConfined()) {
-            return new WindowsHandle(arena).read(path, directory);
+            return new WindowsHandle(arena, SymbolLookup.libraryLookup("kernel32", arena),
+                    SymbolLookup.libraryLookup("advapi32", arena)).read(path, directory);
         } catch (Error error) {
             throw error;
         } catch (Throwable failure) {
@@ -48,7 +49,7 @@ final class WindowsHandle {
         return Linker.nativeLinker().downcallHandle(lib.findOrThrow(name), FunctionDescriptor.of(result, params));
     }
 
-    private String read(String path, boolean directory) throws Throwable {
+    String read(String path, boolean directory) throws Throwable {
         var drive = bind(kernel, "GetDriveTypeW", JAVA_INT, ADDRESS);
         require((int) drive.invokeExact(arena.allocateFrom(path.substring(0, 3), StandardCharsets.UTF_16LE)) == DRIVE_FIXED);
         var open = bind(kernel, "CreateFileW", ADDRESS, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS);
