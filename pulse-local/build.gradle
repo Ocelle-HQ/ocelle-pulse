@@ -8,3 +8,11 @@ dependencies {
     testFixturesApi platform('org.junit:junit-bom:5.13.4')
     testFixturesApi 'org.junit.jupiter:junit-jupiter-api'
 }
+
+tasks.register('officeDemo', JavaExec) {
+    group = 'application'
+    description = 'Follow ten synthetic sessions through the local HTTP API'
+    dependsOn testClasses
+    classpath = sourceSets.test.output + sourceSets.main.runtimeClasspath
+    mainClass = 'dev.ocelle.pulse.example.OfficeDemo'
+}

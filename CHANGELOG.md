@@ -23,3 +23,5 @@
 - **Local readers can now detect missed updates after reconnecting (#7).** A scoped event signals a newer revision. Clients refresh their snapshot after a change or an invalid cursor.
 
 - **Hosts can now look up a Spec Kit task by feature and project (#13).** Checkbox state alone cannot establish ownership or change session liveness.
+
+- **The office example now shows ten agents moving between busy and available states (#14).** Run the demo without installing workflow CLIs to see how a reconnect changes the available count.
