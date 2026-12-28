@@ -17,6 +17,7 @@ import dev.ocelle.pulse.runtime.SupervisedProducers.Provider;
 import dev.ocelle.pulse.speckit.SpecKitLinks;
 import dev.ocelle.pulse.sqlite.ProjectStore;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -40,7 +41,8 @@ final class Supervised implements AutoCloseable {
     private static final String STORE_SETTING = "PULSE_STORE";
     private static final String RUN_SETTING = "PULSE_RUN_DIR";
     private static final String DATA_SETTING = "PULSE_DATA_DIR";
-    private static final Set<String> SETTINGS = Set.of(PROJECT_SETTING, STORE_SETTING, RUN_SETTING, DATA_SETTING);
+    private static final Set<String> SETTINGS = Set.of(
+            PROJECT_SETTING, STORE_SETTING, RUN_SETTING, DATA_SETTING, CodexPipe.SETTING);
     private final String project;
     private final ProjectStore store;
     private final Handoff handoff;
@@ -50,6 +52,8 @@ final class Supervised implements AutoCloseable {
     private Instant observed;
     private Instant expiry;
     private byte[] current;
+    private long pipeSequence;
+    private boolean pipeBound;
 
     private Supervised(String project, ProjectStore store, Path runtime, InstantSource clock, Instant now) throws IOException {
         this.project = project;
@@ -83,9 +87,11 @@ final class Supervised implements AutoCloseable {
             if ("sqlite".equals(mode) && data == null) {
                 throw new IllegalArgumentException("Missing data directory");
             }
+            var pipe = env.containsKey(CodexPipe.SETTING)
+                    ? CodexPipe.inherited(project, env.get(CodexPipe.SETTING)) : null;
             var now = clock.instant();
             var store = ProjectStore.open(project, mode, data, Duration.ofMinutes(1), now);
-            return start(project, store, runtime, clock, now);
+            return start(project, store, runtime, clock, now, pipe);
         } catch (IOException | RuntimeException failure) {
             // Path and JDBC exceptions can include private settings.
             throw new IllegalStateException("Cannot start Pulse host");
@@ -93,25 +99,54 @@ final class Supervised implements AutoCloseable {
     }
 
     private static Supervised start(String project, ProjectStore store, Path runtime, InstantSource clock,
-                                    Instant now) throws IOException {
+                                    Instant now, Scope pipe) throws IOException {
         try {
             var host = new Supervised(project, store, runtime, clock, now);
-            return host.activate();
+            return host.activate(pipe);
         } catch (IOException | RuntimeException failure) {
             store.close();
             throw failure;
         }
     }
 
-    private synchronized Supervised activate() {
+    private synchronized Supervised activate(Scope pipe) {
         try {
             timer.scheduleWithFixedDelay(this::rotate, 60, 60, TimeUnit.SECONDS);
             rotate();
+            if (pipe != null) {
+                Thread.ofPlatform().daemon().name("pulse-stdin").start(bindPipe(pipe, System.in));
+            }
             return this;
         } catch (RuntimeException failure) {
             close();
             throw failure;
         }
+    }
+
+    synchronized Runnable bindPipe(Scope scope, InputStream input) {
+        if (pipeBound) {
+            throw new IllegalStateException("Producer already bound");
+        }
+        var deadline = expiry;
+        var launch = connect(Provider.CODEX, scope, deadline);
+        pipeBound = true;
+        return () -> {
+            try (launch) {
+                CodexPipe.consume(input, frame -> admit(launch, deadline, frame));
+            }
+        };
+    }
+
+    // Serialize the position and submission with all other host operations, including rotation.
+    private synchronized boolean admit(Launch launch, Instant deadline, String frame) {
+        var at = now();
+        if (current == null || !at.isBefore(deadline)) {
+            return false;
+        }
+        var position = store.reconcile(project, at).position();
+        var id = UUID.randomUUID().toString().replace("-", "");
+        var stamp = new HookBridge.Stamp(launch.incarnation(), id, ++pipeSequence, at.toEpochMilli());
+        return launch.submit(position, stamp, frame) == Result.COMMITTED;
     }
 
     private Instant now() {
