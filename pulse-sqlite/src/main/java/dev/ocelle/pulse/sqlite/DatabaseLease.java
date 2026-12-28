@@ -32,32 +32,34 @@ final class DatabaseLease implements AutoCloseable {
     private final Entry directory;
     private final Entry marker;
     private final Entry database;
+    private final FileChannel channel;
     private final FileLock lock;
 
-    private DatabaseLease(Entry directory, Entry marker, FileLock lock) throws IOException {
+    private DatabaseLease(Entry directory, Entry marker) throws IOException {
         this.directory = directory;
         this.marker = marker;
-        this.lock = lock;
-        directory.verify();
-        marker.verify();
-        checkSidecars();
-        database = file(directory.path().resolve("presence.db"), marker.identity());
+        channel = FileChannel.open(marker.path(), StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+        boolean acquired = false;
+        try {
+            lock = channel.tryLock();
+            if (lock == null) {
+                throw new IOException("Store already open");
+            }
+            directory.verify();
+            marker.verify();
+            checkSidecars();
+            database = file(directory.path().resolve("presence.db"), marker.identity());
+            acquired = true;
+        } finally {
+            if (!acquired) {
+                channel.close();
+            }
+        }
     }
 
     static DatabaseLease acquire(Path home, Identity folder, Identity file) throws IOException {
         var directory = new Entry(home, folder);
-        var marker = file(home.resolve("presence.lock"), file);
-        var channel = FileChannel.open(marker.path(), StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
-        try {
-            var lock = channel.tryLock();
-            if (lock == null) {
-                throw new IOException("Store already open");
-            }
-            return new DatabaseLease(directory, marker, lock);
-        } catch (IOException | RuntimeException failure) {
-            channel.close();
-            throw failure;
-        }
+        return new DatabaseLease(directory, file(home.resolve("presence.lock"), file));
     }
 
     private static Entry file(Path path, Identity identity) throws IOException {
@@ -82,6 +84,9 @@ final class DatabaseLease implements AutoCloseable {
 
     void verify() {
         try {
+            if (!lock.isValid()) {
+                throw new IOException("Writer lock unavailable");
+            }
             directory.verify();
             marker.verify();
             database.verify();
@@ -94,7 +99,8 @@ final class DatabaseLease implements AutoCloseable {
     @Override
     public void close() {
         try {
-            lock.channel().close();
+            // Closing the owning channel also releases the operating system lock.
+            channel.close();
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot release presence store");
         }

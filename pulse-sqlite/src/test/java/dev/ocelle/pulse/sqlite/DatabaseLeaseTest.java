@@ -54,6 +54,18 @@ class DatabaseLeaseTest {
     }
 
     @Test
+    void closingReleasesTheChannelAndInvalidatesRetainedAccess() throws IOException {
+        var lease = acquire();
+        try (lease) {
+            lease.verify();
+        }
+        assertThrows(IllegalStateException.class, lease::verify);
+        try (var next = acquire()) {
+            next.verify();
+        }
+    }
+
+    @Test
     void excludesASecondWriterAndRejectsReplacingTheDatabase() throws IOException {
         try (var lease = acquire()) {
             lease.verify();
