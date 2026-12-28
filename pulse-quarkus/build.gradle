@@ -8,9 +8,14 @@ dependencies {
     implementation project(':pulse-sqlite')
     implementation platform('io.quarkus.platform:quarkus-bom:3.33.5.1')
     implementation 'io.quarkus:quarkus-arc'
+    implementation 'io.quarkus:quarkus-rest'
+    implementation 'io.quarkus:quarkus-smallrye-openapi'
+    testImplementation testFixtures(project(':pulse-local'))
 }
 
 test {
+    dependsOn tasks.named('quarkusBuild')
+    systemProperty 'pulse.test.jar', layout.buildDirectory.file('quarkus-app/quarkus-run.jar').get().asFile
     jvmArgs '--enable-native-access=ALL-UNNAMED'
     environment.keySet().removeIf { it.startsWith('PULSE_') }
 }
@@ -28,4 +33,28 @@ if (System.getProperty('os.name') == 'Linux') {
         commandLine 'python3', '-B', 'tools/quarkus/supervision.py'
     }
     check.dependsOn supervision
+    def apiSmoke = tasks.register('apiSmoke', Exec) {
+        dependsOn tasks.named('quarkusBuild')
+        workingDir rootProject.projectDir
+        commandLine 'python3', '-B', 'tools/quarkus/api.py'
+    }
+    check.dependsOn apiSmoke
 }
+
+processResources {
+    from(rootProject.file('contracts/openapi/v2/presence.yaml')) {
+        into 'META-INF'
+        rename 'presence.yaml', 'openapi.yaml'
+    }
+}
+
+def apiSchema = tasks.register('verifyApiSchema', Exec) {
+    dependsOn tasks.named('quarkusBuild')
+    workingDir rootProject.projectDir
+    commandLine 'python3', '-B', 'tools/quarkus/contract.py', 'pulse-quarkus/build/openapi/openapi.yaml'
+}
+def drift = tasks.register('checkSchemaControls', Exec) {
+    workingDir rootProject.projectDir
+    commandLine 'python3', '-B', '-m', 'unittest', 'discover', '-s', 'tools/quarkus'
+}
+check.dependsOn apiSchema, drift

@@ -61,6 +61,10 @@ class Bootstrap {
         return supervisor().read(token);
     }
 
+    synchronized void check(String token) {
+        supervisor().authorize(token);
+    }
+
     @Shutdown
     synchronized void stop() {
         if (host != null) {
