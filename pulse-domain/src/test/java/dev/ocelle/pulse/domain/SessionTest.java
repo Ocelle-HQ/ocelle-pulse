@@ -330,6 +330,35 @@ class SessionTest {
     }
 
     @Test
+    void checkpointsKeepOrderingTiesTerminalKeysAndSupersededIds() {
+        var original = ready(FIRST, NEXT);
+        original.observe(NEXT, event(END), NOW);
+        var later = NOW.plusSeconds(1);
+        original.observe(FIRST, timed(BUSY, "work", later, LIMIT), later);
+        original.observe(FIRST, timed(IDLE, "tie", later, LIMIT.plusSeconds(1)), later);
+        var saved = original.checkpoint(later);
+        var restored = Sessions.restore(WINDOW, saved);
+        assertEquals(original.snapshot(later), restored.snapshot(later));
+        assertEquals(Activity.UNKNOWN, restored.snapshot(FIRST, later).activity());
+        assertFalse(restored.observe(NEXT, event(START), later));
+        assertFalse(restored.observe(FIRST, timed(IDLE, "late", NOW, LIMIT), later));
+        var conflict = timed(END, IDLE.name(), later, LIMIT);
+        assertThrows(IllegalArgumentException.class, () -> restored.observe(FIRST, conflict, later));
+        assertFalse(restored.observe(FIRST, event(START), later));
+        var after = later.plus(WINDOW).plusSeconds(5).plusNanos(1);
+        var purged = restored.checkpoint(after);
+        assertTrue(purged.entries().isEmpty());
+        var reopened = Sessions.restore(WINDOW, purged).copy();
+        assertFalse(reopened.observe(NEXT, timed(HEARTBEAT, "beat", after, after.plusSeconds(5)), after));
+        assertFalse(reopened.observe(NEXT, timed(START, "delayed", after.minusNanos(1), after.plusSeconds(5)), after));
+        assertFalse(reopened.observe(NEXT, timed(START, "expired", after, after.plusNanos(1)), after.plusNanos(1)));
+        var freshAt = after.plusSeconds(1);
+        assertTrue(reopened.observe(FIRST, timed(START, "start", freshAt, freshAt.plusSeconds(5)), freshAt));
+        assertTrue(reopened.observe(FIRST, timed(IDLE, "idle", freshAt, freshAt.plusSeconds(5)), freshAt));
+        assertTrue(reopened.observe(NEXT, timed(END, "end", freshAt, freshAt.plusSeconds(5)), freshAt));
+    }
+
+    @Test
     void domainDependsOnlyOnItselfAndTheJdk() {
         var domain = new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests())
                 .importPackages("dev.ocelle.pulse.domain");

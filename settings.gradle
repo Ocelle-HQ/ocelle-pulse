@@ -1,3 +1,4 @@
 rootProject.name = 'ocelle-pulse'
 include 'pulse-domain'
 include 'pulse-local'
+include 'pulse-sqlite'

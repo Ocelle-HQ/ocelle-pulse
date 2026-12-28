@@ -4,6 +4,7 @@ package dev.ocelle.pulse.domain;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** One source uses a single ordering mode, with an independent watermark for each fact. */
@@ -14,6 +15,22 @@ final class SourceEvidence {
 
     SourceEvidence(boolean sequenced) {
         this.sequenced = sequenced;
+    }
+
+    void collect(Session.Key key, List<Sessions.Entry> entries) {
+        seen.values().forEach(event -> entries.add(Sessions.Entry.single(key, event, true)));
+        facts.values().forEach(reading -> entries.add(new Sessions.Entry(key, reading.event(), false,
+                reading.earliest(), reading.latest(), reading.conflict())));
+    }
+
+    void restore(Sessions.Entry entry) {
+        var event = entry.event();
+        if (entry.replay()) {
+            seen.put(event.eventId(), event);
+        } else {
+            facts.put(event.signal().fact.getDeclaringClass(),
+                    new Reading(event, entry.earliest(), entry.latest(), entry.conflict()));
+        }
     }
 
     SourceEvidence copy() {
