@@ -160,7 +160,7 @@ final class Supervised implements AutoCloseable {
             timer.scheduleWithFixedDelay(this::checkStop, 1, 1, TimeUnit.SECONDS);
         } catch (IOException | RuntimeException failure) {
             close();
-            throw new IllegalStateException("Cannot start Pulse host");
+            throw unavailable(failure);
         }
     }
 
@@ -232,6 +232,9 @@ final class Supervised implements AutoCloseable {
         try {
             publishGrant();
         } catch (IOException | RuntimeException failure) {
+            // The scheduler captures thrown exceptions. Report only the safe failure category.
+            System.getLogger(Supervised.class.getName()).log(System.Logger.Level.ERROR,
+                    "Cannot refresh Pulse grant [rotation-failed]");
             stopDesktop(1);
             throw new IllegalStateException("Cannot refresh Pulse grant");
         }

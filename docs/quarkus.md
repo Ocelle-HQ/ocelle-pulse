@@ -53,10 +53,18 @@ access. Keep ancestors under trusted control. Avoid aliases and junctions.
 
 Wait for production startup and the private `keep.running` and `read.token`
 files. If using HTTP, follow the listener checks below. Open the grant with
-read, write and delete sharing and close it promptly. Reopen for each read.
-If a reader temporarily blocks atomic replacement, Pulse retries up to 40
-times at 50 ms intervals. Persistent failure revokes access and requests
-a nonzero exit. Never update the grant in place.
+read, write and delete sharing. A reader can finish reading the old file
+across rotation. Reopen the path to obtain the new grant. The old grant
+must fail authentication even if the old file handle remains readable.
+
+If ordinary atomic replacement fails on Windows, Pulse rechecks both file
+identities and requests an NTFS extended rename with replacement and POSIX
+semantics. The destination remains present throughout. A sharing conflict
+can be retried up to 40 times at 50 ms intervals. If rotation still fails,
+the host reports `Cannot refresh Pulse grant [rotation-failed]`, revokes
+access and requests a nonzero exit. Check reader sharing and local filesystem
+support before restarting with a fresh directory. Never update a live grant
+in place.
 
 For a graceful stop, close all readers and delete only `keep.running` in
 this launch's directory. The host checks once per second, revokes grants,

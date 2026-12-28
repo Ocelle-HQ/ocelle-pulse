@@ -11,6 +11,6 @@
 
 ## Success criteria
 
-- SC-01 Start memory mode under a private path with spaces. Rotate during a concurrent read, authenticate with the new grant and reject the old one.
+- SC-01 Start memory mode under a private path with spaces. Hold a reader with read, write and delete sharing open until rotation completes. Authenticate with the new grant and reject the old one before closing the original handle.
 - SC-02 Reject unsuitable parents and aliases. Replace a handoff entry and verify cleanup preserves the replacement.
 - SC-03 Remove the private keep.running marker, wait for the supervised process to stop and check cleanup. Verify the loopback API and grant rotation on the same packaged candidate in [#70](https://github.com/Ocelle-HQ/ocelle-pulse/issues/70).

@@ -11,7 +11,6 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,19 +52,12 @@ class DesktopHandoffTest {
         try (var host = open(run())) {
             Path token = run().resolve("read.token");
             String old = Files.readString(token);
-            CompletableFuture<Void> rotation;
             try (var reader = Files.newBufferedReader(token)) {
-                rotation = CompletableFuture.runAsync(host::rotate);
-                try {
-                    rotation.get(250, TimeUnit.MILLISECONDS);
-                } catch (TimeoutException pending) {
-                    // A concurrent Windows reader may delay the atomic move until close.
-                }
+                CompletableFuture.runAsync(host::rotate).get(5, TimeUnit.SECONDS);
+                assertThrows(SecurityException.class, () -> host.read(old));
+                assertTrue(host.read(Files.readString(token)).sessions().isEmpty());
                 assertEquals(old, reader.readLine());
             }
-            rotation.get(5, TimeUnit.SECONDS);
-            assertThrows(SecurityException.class, () -> host.read(old));
-            assertTrue(host.read(Files.readString(token)).sessions().isEmpty());
         }
         assertFalse(Files.exists(run()));
     }
@@ -111,6 +103,56 @@ class DesktopHandoffTest {
             assertEquals(1, exited.get());
         }
         assertEquals("foreign", Files.readString(token));
+    }
+
+    @Test
+    void extendedRenameOnlyReplacesAnExistingOwnedGrant() throws IOException {
+        Handoff.Rename standard = (source, target) -> {
+            if (Files.exists(target)) {
+                throw new FileSystemException("busy");
+            }
+            Files.move(source, target);
+        };
+        var calls = new AtomicInteger();
+        try (var handoff = new Handoff(run(), standard, (source, target) -> {
+            calls.incrementAndGet();
+            Files.move(source, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        })) {
+            handoff.publish(new byte[]{1});
+            assertEquals(0, calls.get());
+            handoff.publish(new byte[]{2});
+            assertEquals(1, calls.get());
+            assertArrayEquals(new byte[]{2}, Files.readAllBytes(run().resolve("read.token")));
+        }
+    }
+
+    @Test
+    void neverFallsBackOnFirstPublicationOrWithoutExtendedSupport() throws IOException {
+        Handoff.Rename refused = (source, target) -> { throw new FileSystemException("busy"); };
+        for (boolean supported : new boolean[]{true, false}) {
+            Handoff.Rename fallback = supported ? (source, target) -> fail("unexpected replacement") : null;
+            try (var handoff = new Handoff(run(), refused, fallback)) {
+                assertThrows(FileSystemException.class, () -> handoff.publish(new byte[]{1}));
+            }
+            assertFalse(Files.exists(run()));
+        }
+    }
+
+    @Test
+    void rechecksOwnershipAfterBlockedMove() throws IOException {
+        Handoff.Rename swap = (source, target) -> {
+            if (Files.exists(target)) {
+                Files.move(target, home.resolve("previous"));
+                Files.writeString(target, "foreign");
+                throw new FileSystemException("busy");
+            }
+            Files.move(source, target);
+        };
+        try (var handoff = new Handoff(run(), swap, (source, target) -> fail("foreign target"))) {
+            handoff.publish(new byte[]{1});
+            assertThrows(IOException.class, () -> handoff.publish(new byte[]{2}));
+        }
+        assertEquals("foreign", Files.readString(run().resolve("read.token")));
     }
 
     @Test

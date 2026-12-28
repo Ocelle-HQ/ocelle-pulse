@@ -19,6 +19,13 @@ final class Handoff implements AutoCloseable {
     private static final boolean WINDOWS = File.separator.equals("\\");
     private static final int RETRIES = WINDOWS ? 40 : 0;
     private static final String PRIVATE = "rwx------";
+    @FunctionalInterface
+    interface Rename {
+        void move(Path source, Path target) throws IOException;
+    }
+
+    private final Rename atomic;
+    private final Rename extended;
     private final Path directory;
     private final Path grant;
     private final Path marker;
@@ -27,6 +34,13 @@ final class Handoff implements AutoCloseable {
     private Object armed;
 
     Handoff(Path directory) throws IOException {
+        this(directory, (source, target) -> Files.move(source, target, StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING), WINDOWS ? WindowsRename::replace : null);
+    }
+
+    Handoff(Path directory, Rename atomic, Rename extended) throws IOException {
+        this.atomic = atomic;
+        this.extended = extended;
         var parent = directory.getParent();
         if (parent == null || !parent.equals(parent.toRealPath()) || !directory.equals(directory.normalize())) {
             throw new IOException("Noncanonical runtime directory");
@@ -92,7 +106,10 @@ final class Handoff implements AutoCloseable {
             Files.write(next, token, LinkOption.NOFOLLOW_LINKS);
             retry(() -> replace(next, id), RETRIES);
             published = movedIdentity(id, fileId(grant));
-        } catch (IOException failure) {
+        } catch (IOException | RuntimeException failure) {
+            checkLaunch();
+            // The move may have completed before an error closing the native handle.
+            removeOwned(grant, id);
             removeOwned(next, id);
             throw failure;
         }
@@ -113,12 +130,25 @@ final class Handoff implements AutoCloseable {
         throw new IOException("Unexpected file after move");
     }
 
-    private void replace(Path next, Object id) throws IOException {
+    private void verifyPair(Path next, Object id) throws IOException {
         checkLaunch();
         if (!id.equals(fileId(next)) || (published != null && !published.equals(fileId(grant)))) {
             throw new IOException("Replaced handoff");
         }
-        Files.move(next, grant, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private void replace(Path next, Object id) throws IOException {
+        verifyPair(next, id);
+        try {
+            atomic.move(next, grant);
+        } catch (FileSystemException blocked) {
+            if (extended == null || published == null) {
+                throw blocked;
+            }
+            // MoveFileEx can refuse an open target even with delete sharing.
+            verifyPair(next, id);
+            extended.move(next, grant);
+        }
     }
 
     @FunctionalInterface
