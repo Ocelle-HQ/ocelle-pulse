@@ -21,13 +21,14 @@ build() {
 }
 python3 -B -m unittest discover -s tools/quarkus
 check_candidate() {
-  python3 -B tools/quarkus/candidate.py "$out" "$(cut -d' ' -f1 "$out/SHA256SUMS")" "$revision" "$@"
+  python3 -B tools/quarkus/candidate.py "$out" "$(cut -d' ' -f1 "$out/SHA256SUMS")" "$revision" --tag "v$stable" "$@"
 }
 if [[ ${2:-} == --release ]]; then
-  version=(-PpulseVersion=0.1.0-rc.1)
+  stable=$(python3 -B tools/quarkus/stable_version.py "refs/tags/${3:-v0.1.0}")
+  version=("-PpulseVersion=$stable-rc.1")
   build
   check_candidate --previous --extract "$tmp/previous"
-  version=(-PpulseVersion=0.1.0)
+  version=("-PpulseVersion=$stable")
 fi
 build
 cp "$out"/{SHA256SUMS,provenance.json} "$tmp"

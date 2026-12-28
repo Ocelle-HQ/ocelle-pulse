@@ -8,6 +8,8 @@
 
 - **Studio integrators can test the Linux x64 host without installing Java (#44).** The [native rehearsal](docs/native.md) checks an executable and its SQLite library against the same office workload as the JVM bundle.
 
+- **Maintainers can use one approval workflow for successive stable releases (#62).** The first workflow pinned v0.1.0. The [release workflow](docs/release.md) now checks the selected tag and builds that version.
+
 - **Studio integrators can rehearse the packaged Quarkus service offline (#43).** The new [JVM rehearsal](docs/quarkus-bundle.md) verifies the archive, drives ten sessions through a private pipe and checks grant renewal and restart. The preview remains available.
 
 - **Standalone operators can test Pulse in a private container namespace (#45).** The [rootless Docker rehearsal](docs/oci.md) checks authenticated loopback access, SQLite recovery and image rollback without publishing a port.

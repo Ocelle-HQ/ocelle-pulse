@@ -17,7 +17,7 @@ verify_signature candidate
 assets=("$name" SHA256SUMS provenance.json attestation.json)
 tag=${GITHUB_REF#refs/tags/}
 existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
-  --jq '.[] | select(.tag_name == "v0.1.0") | .id')
+  --jq ".[] | select(.tag_name == \"$tag\") | .id")
 if [[ -n "$existing" ]]; then
   echo 'Release or draft already exists. Inspect it manually.' >&2
   exit 1

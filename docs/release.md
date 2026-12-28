@@ -18,15 +18,16 @@ filesystem. Stop on any error.
 set -euo pipefail
 umask 077
 repo=Ocelle-HQ/ocelle-pulse
+TAG=v0.1.0  # Set this to the reviewed stable tag.
 test "$(git rev-parse HEAD)" = "$COMMIT"
-test "$(git rev-parse 'refs/tags/v0.1.0^{commit}')" = "$COMMIT"
+test "$(git rev-parse "refs/tags/$TAG^{commit}")" = "$COMMIT"
 parent=$(mktemp -d)
-gh release download v0.1.0 -R "$repo" --dir "$parent/files"
-archive="$parent/files/ocelle-pulse-quarkus-0.1.0-${COMMIT:0:12}-linux.zip"
+gh release download "$TAG" -R "$repo" --dir "$parent/files"
+archive="$parent/files/ocelle-pulse-quarkus-${TAG#v}-${COMMIT:0:12}-linux.zip"
 gh attestation verify "$archive" -R "$repo" --source-digest "$COMMIT" \
-  --source-ref refs/tags/v0.1.0 --signer-workflow "$repo/.github/workflows/release.yml" \
+  --source-ref "refs/tags/$TAG" --signer-workflow "$repo/.github/workflows/release.yml" \
   --bundle "$parent/files/attestation.json"
-python3 -B tools/quarkus/candidate.py "$parent/files" "$SHA256" "$COMMIT" --extract "$parent/app"
+python3 -B tools/quarkus/candidate.py "$parent/files" "$SHA256" "$COMMIT" --tag "$TAG" --extract "$parent/app"
 ```
 
 Complete signature verification while connected. The last command also works
@@ -73,7 +74,11 @@ Use [the Linux prerequisites](quarkus-bundle.md) in a clean checkout.
 tools/quarkus/rehearse.sh 915 --release
 ```
 
-This builds 0.1.0-rc.1 and twice builds 0.1.0 from the same source. The RC
+The default builds 0.1.0-rc.1 and twice builds 0.1.0 from the same source.
+To check a later target locally, use the corresponding Gradle property
+and pass the tag as the last argument, for example
+`tools/quarkus/rehearse.sh 70 --release v0.3.0`. That short run exercises
+0.3.0-rc.1 and 0.3.0 without creating a tag. Use 915 seconds for promotion. The RC
 is a private version fixture. This tests the packaging transition and SQLite
 restore procedure without claiming compatibility with a prior public release
 or a schema migration. Expect ten sessions before upgrade, eleven after a
@@ -84,10 +89,18 @@ same checks and retains the candidate for three days.
 
 ## Publish after review
 
+Configure the release environment for tags only with the pattern
+`v*.*.*`. This coarse filter admits more than stable releases. The workflow
+checks the full tag before building and again before publication. Use a
+lowercase v and three decimal components without leading zeros. A snapshot,
+prerelease or build suffix fails validation. The selected tag supplies the
+version for the archive, modules and release lookup. Each version requires
+its own approval.
+
 1. Require green CI, CodeQL, the Sonar gate, zero new issues and independent
    review. Confirm the release environment reviewers and restrict deployment
-   to the approved tag. Obtain explicit authorization before tagging.
-2. With the existing v0.1.0 tag at the reviewed main tip, dispatch Quarkus
+   to version tags. Obtain explicit authorization before tagging.
+2. With the selected existing stable tag at the reviewed main tip, dispatch Quarkus
    release on that tag with publish enabled. A push alone does nothing.
 3. Ivoos0 or MOES-Media checks the run summary, exact source, ZIP digest and
    rehearsal evidence before approving the release environment. One approval
