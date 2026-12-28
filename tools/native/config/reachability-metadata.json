@@ -1,0 +1,5 @@
+{
+  "comment": "Quarkus disables automatic service loading. Keep only the SQLite JDBC provider reachable for DriverManager.",
+  "resources": [{"glob": "META-INF/services/java.sql.Driver"}],
+  "reflection": [{"type": "org.sqlite.JDBC", "methods": [{"name": "<init>", "parameterTypes": []}]}]
+}
