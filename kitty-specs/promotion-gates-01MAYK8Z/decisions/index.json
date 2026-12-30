@@ -1,0 +1,147 @@
+{
+  "entries": [
+    {
+      "created_at": "2026-12-28T18:31:04.932319Z",
+      "decision_id": "01MAYYQ7F4SF6FS9Q8D9ZH54C6",
+      "final_answer": "proceed \u2014 cap in effect; run the planned hosted actions",
+      "input_key": "ci_spending_limit",
+      "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+      "mission_slug": "promotion-gates-01MAYK8Z",
+      "opened_by": "cli",
+      "options": [
+        "proceed",
+        "review",
+        "pause"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "Confirm the org CI spending cap is in effect and sufficient for ~8 hosted runs (1 probe + ~6 controls + 1 clean control) before any hosted action (NFR-006)?",
+      "rationale": "Charter targets compared per run; stale runs auto-cancel.",
+      "resolved_at": "2026-12-28T18:31:12.316964Z",
+      "resolved_by": "operator (multiple choice)",
+      "slot_key": "ci_spending_limit",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-28T18:31:06.201595Z",
+      "decision_id": "01MAYYQ8PSYDRV4WKR22G7Z194",
+      "final_answer": "authorize \u2014 fork under maintainer account, draft PR from fork, closed after evidence capture",
+      "input_key": "fork_pr_authorization",
+      "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+      "mission_slug": "promotion-gates-01MAYK8Z",
+      "opened_by": "cli",
+      "options": [
+        "authorize",
+        "deviation"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "Authorize a genuine fork PR (fork ocelle-pulse under the maintainer account, draft PR from the fork, closed after evidence) as the end-to-end FR-006 demonstration that fork builds get no credentials?",
+      "rationale": "Only faithful end-to-end FR-006 demonstration; throwaway fork, no secrets exposed.",
+      "resolved_at": "2026-12-28T18:31:13.267224Z",
+      "resolved_by": "operator (multiple choice)",
+      "slot_key": "fork_pr_authorization",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-28T18:31:07.136780Z",
+      "decision_id": "01MAYYQ9M0M30ND2A90E2BC454",
+      "final_answer": "exempt \u2014 formal recorded exemption for tools/ and other non-Java directories",
+      "input_key": "non_java_scope",
+      "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+      "mission_slug": "promotion-gates-01MAYK8Z",
+      "opened_by": "cli",
+      "options": [
+        "exempt",
+        "analyze",
+        "defer"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "FR-004: analyze tools/ (33 tracked .py, currently unanalyzed) or record a formal exemption? Source-confirmed: analyzing Python without a coverage pipeline self-blocks the >=90% new_coverage gate on Python-touching PRs; C-002 forbids a paid tier.",
+      "rationale": "Source-confirmed coverage self-block risk; C-002 no paid tier; decision record closes AC(1) with the inventory comparison.",
+      "resolved_at": "2026-12-28T18:31:14.258157Z",
+      "resolved_by": "operator (multiple choice)",
+      "slot_key": "non_java_scope",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-28T22:29:19.227351Z",
+      "decision_id": "01MAZCBEQVMG80F7VYSFYQT2J7",
+      "final_answer": "proceed-10 \u2014 operator raised cap to 10 hosted runs (~25 runner-min); superseded runs cancelled",
+      "input_key": "pg05-run-budget",
+      "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+      "mission_slug": "promotion-gates-01MAYK8Z",
+      "opened_by": "cli",
+      "options": [
+        "proceed-10",
+        "keep-8"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "WP05 prep plan needs ~10 hosted runs vs DM-1's ~8 cap (~25 runner-min)?",
+      "rationale": null,
+      "resolved_at": "2026-12-28T22:29:33.198161Z",
+      "resolved_by": "operator (multiple choice)",
+      "slot_key": "pg05-run-budget",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-28T22:29:20.147165Z",
+      "decision_id": "01MAZCBFMK2NH86F0TPRXDM7B0",
+      "final_answer": "authorize \u2014 draft-to-ready for the guard-exit evidence; fork closed+deleted immediately after",
+      "input_key": "pg05-fork-conversion",
+      "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+      "mission_slug": "promotion-gates-01MAYK8Z",
+      "opened_by": "cli",
+      "options": [
+        "authorize",
+        "draft-only"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "T023 fork PR: draft-to-ready conversion for guard evidence, close+delete after?",
+      "rationale": null,
+      "resolved_at": "2026-12-28T22:29:34.103410Z",
+      "resolved_by": "operator (multiple choice)",
+      "slot_key": "pg05-fork-conversion",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    },
+    {
+      "created_at": "2026-12-28T23:38:24.121916Z",
+      "decision_id": "01MAZG9YFSX1PJC1484X6V2Q5B",
+      "final_answer": "java-lines \u2014 count only new Java-source lines in the analyzed source sets; spec erratum + WP02 round 3",
+      "input_key": "pg05-fudge-counter",
+      "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+      "mission_slug": "promotion-gates-01MAYK8Z",
+      "opened_by": "cli",
+      "options": [
+        "java-lines",
+        "zero-java-exception",
+        "halt"
+      ],
+      "origin_flow": "plan",
+      "other_answer": false,
+      "question": "Fudge-boundary counter refinement: all-diff lines (3972) fails the clean control on a legitimate new_coverage omission (no new Java code). Refine to count only new Java-source lines?",
+      "rationale": null,
+      "resolved_at": "2026-12-28T23:38:25.255693Z",
+      "resolved_by": "operator (multiple choice)",
+      "slot_key": "pg05-fudge-counter",
+      "status": "resolved",
+      "step_id": null,
+      "summary_json": null
+    }
+  ],
+  "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+  "version": 1
+}

@@ -1,0 +1,1 @@
+{"total": 1, "p": 1, "ps": 50, "paging": {"pageIndex": 1, "pageSize": 50, "total": 1}, "effortTotal": 0, "debtTotal": 0, "issues": [{"key": "AYtestPg02Open000000001", "rule": "java:S1135", "severity": "MINOR", "component": "Ocelle-HQ_ocelle-pulse:pulse-domain/src/main/java/Demo.java", "line": 12}], "components": [], "organizations": [], "facets": []}

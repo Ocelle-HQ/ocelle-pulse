@@ -1,0 +1,47 @@
+{
+  "accept_commit": "546775f9cd8ca9c24ca13873ca62c41fe999fe8b",
+  "acceptance_history": [
+    {
+      "accept_commit": "db703108be93bc9e4e4fa5ad20004bf81184fbee",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-30T02:53:22.372032+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "26d5eaa0d279d4606203570c6147bfe97f6ff43c"
+    },
+    {
+      "accept_commit": "976b2f70958acf08898ee34467aa45a9764bd60b",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-30T02:53:26.176430+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "a21a3e1dfbde73edeca93f463e26daa33e2e4f7f"
+    },
+    {
+      "accept_commit": "546775f9cd8ca9c24ca13873ca62c41fe999fe8b",
+      "acceptance_mode": "pr",
+      "accepted_at": "2026-12-30T02:53:37.691957+00:00",
+      "accepted_by": "jeroennouws",
+      "accepted_from_commit": "c376be66647b6656f83a0c7795866fa53055e0a9"
+    }
+  ],
+  "acceptance_mode": "pr",
+  "accepted_at": "2026-12-30T02:53:37.691957+00:00",
+  "accepted_by": "jeroennouws",
+  "accepted_from_commit": "c376be66647b6656f83a0c7795866fa53055e0a9",
+  "coordination_branch": "kitty/mission-promotion-gates-01MAYK8Z",
+  "created_at": "2026-12-28T15:11:03.685012+00:00",
+  "flattened": false,
+  "friendly_name": "Verify promotion gates and zero new Sonar issues",
+  "mission_id": "01MAYK8ZFTYXPPJBMAQ668T03R",
+  "mission_number": null,
+  "mission_slug": "promotion-gates-01MAYK8Z",
+  "mission_type": "software-dev",
+  "pr_bound": true,
+  "purpose_context": "This mission advances Verify promotion gates and zero new Sonar issues on pulse/promotion-gates so stakeholders can track the work from mission creation onward.",
+  "purpose_tldr": "Prove the promotion gate cannot pass without complete, fresh, trusted Sonar evidence",
+  "slug": "promotion-gates-01MAYK8Z",
+  "status_phase": "1",
+  "target_branch": "pulse/promotion-gates",
+  "topology": "coord",
+  "vcs": "git",
+  "vcs_locked_at": "2026-12-28T20:09:16.542625+00:00"
+}

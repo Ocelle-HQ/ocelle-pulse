@@ -1,0 +1,14 @@
+{
+  "task": {
+    "id": "AUtestPg02Pass0000000001",
+    "type": "REPORT",
+    "componentKey": "Ocelle-HQ_some-other-project",
+    "analysisId": "8c319bc3-d517-4407-8a96-9f87e8460c0f",
+    "status": "SUCCESS",
+    "submittedAt": "2026-12-28T20:18:02+0000",
+    "startedAt": "2026-12-28T20:18:05+0000",
+    "analysedAt": "2026-12-28T20:21:37+0000",
+    "hasScannerContext": false,
+    "scannerContext": null
+  }
+}

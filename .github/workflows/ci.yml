@@ -32,6 +32,13 @@ jobs:
         run: ci/check-tools.sh
       - name: Validate, test and verify coverage
         run: ./gradlew ${{ github.event.pull_request.draft && 'verify' || 'assure' }} --no-daemon
+      - name: Export resolved classpath for the scanner
+        id: export
+        if: github.event.pull_request.draft != true
+        run: |
+          ./gradlew exportSonarClasspath --no-daemon
+          echo "libraries=$(cat build/sonar-classpath/libraries.txt)" >> "$GITHUB_OUTPUT"
+          echo "testLibraries=$(cat build/sonar-classpath/test-libraries.txt)" >> "$GITHUB_OUTPUT"
       - name: Write test summary
         if: always()
         run: |
@@ -59,6 +66,11 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.java.libraries=${{ steps.export.outputs.libraries }}
+            -Dsonar.java.test.libraries=${{ steps.export.outputs.testLibraries }}
+            -Dsonar.log.level=DEBUG
       - name: Explain a failed trusted analysis
         if: failure() && steps.scan.outcome == 'failure' && github.event.pull_request.draft != true && github.event.pull_request.head.repo.fork != true
         env:

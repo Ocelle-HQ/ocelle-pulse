@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Maintainers can require fresh, bound Sonar evidence before promotion (#16).** The promotion check fails closed on missing or mismatched evidence and requires the gate conditions with zero new issues; Java analysis resolves types from the classpath the build exports. The [maintainer setup](README.md#maintainer-setup) records the small-diff boundary.
+
 - **Operators can rehearse the Linux-tested ZIP on Windows before release (#70).** The [manual Windows job](docs/release.md#rehearse-on-windows) checks renewal, producer input and SQLite recovery under a standard account. Native results are pending.
 
 - **Windows supervisors can test inherited producer input independently of host startup (#69).** The [input adapter](docs/quarkus-bundle.md#optional-private-producer) now checks the Windows standard handle instead of looking for Linux procfs. Packaged Windows startup remains under verification in #66.
