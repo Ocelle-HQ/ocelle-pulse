@@ -1,0 +1,167 @@
+{
+  "event_count": 39,
+  "last_event_id": "01MAZHBE6W0YCG69A95AD50SJP",
+  "materialized_at": "2026-12-28T23:56:41.564565+00:00",
+  "mission_number": "",
+  "mission_slug": "promotion-gates-01MAYK8Z",
+  "mission_type": "software-dev",
+  "summary": {
+    "approved": 4,
+    "blocked": 0,
+    "canceled": 0,
+    "claimed": 0,
+    "done": 0,
+    "for_review": 0,
+    "in_progress": 1,
+    "in_review": 0,
+    "planned": 0
+  },
+  "work_packages": {
+    "WP01": {
+      "actor": "user",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 0,
+      "lane": "approved",
+      "last_event_id": "01MAZ6CY30N793JHNNHKEDW0AS",
+      "last_transition_at": "2026-12-28T20:45:16.256691+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP01 probe complete",
+        "Review passed: P6 claims verified against raw run log 52377999325 (anonymous project_analyses/search 200, 5 analysis keys, ce/task 404 x5 on analysis keys, project_branches/list 200 with LONG/SHORT+isMain+status and no analysisId, issues/search 200 total 0); token-type indistinguishability honest -> M-17 fallback recorded; PR-recording unverified with explicit marker (first test WP05 T019). probe.yml absent from lane + mission branch (removed at 366e32f, -68 = +62 fb56ef3 +6 trigger 9cd007f); gates re-run green post-removal; red-first re-reproduced (plant 2 syntax-check finding byte-identical exit 1; plant 1 unused input not flagged exit 0). No secret material in log/research.md/task file (only GitHub *** mask). Scope clean: probe.yml + OC_ALLOW research.md only; ci.yml frozen surface untouched; checkout pin byte-identical to ci.yml:18. Activity Log complete. Note: reviewer filled issue-matrix verdicts (#16 in-mission, #49 deferred-with-followup, #73/#76 verified-already-fixed-merged) per approval-guard remediation; uncommitted on mission branch, orchestrator to commit."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs/promotion-gates-01MAYK8Z/tasks/WP01-pr-analysis-probe/review-cycle-1.md",
+        "reference": "review-cycle://promotion-gates-01MAYK8Z/WP01-pr-analysis-probe/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1473181,
+      "shell_pid_created_at": "1798470458.12",
+      "subtasks": {
+        "T001": "done",
+        "T002": "done",
+        "T003": "done",
+        "T004": "done"
+      }
+    },
+    "WP02": {
+      "actor": "user",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 8,
+      "lane": "approved",
+      "last_event_id": "01MAZHBE6W0YCG69A95AD50SJP",
+      "last_transition_at": "2026-12-28T23:56:41.564565+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP02 complete; guard cleanup fought the classifier rematerialization (WP03 precedent)",
+        "WP02 review passed. --force used per recorded precedent: status-file guard trips on orchestrator's rematerialized coordination commits (status.json/status.events.jsonl) on the lane branch, not on implementer changes; reviewer made no commits. Gates re-run green (29 tests OK, check-tools rc=0, validate.py rc=0); red-first mutation pass re-run 17/17 RED + control GREEN; all 7 live-gate conditions enforced (3 ratings + hotspots + new_violations always-present, coverage/duplication fudge-aware from DIFF new lines); legacy new_violations reason byte-identical; frozen surfaces untouched (no commits to ci.yml/validate.py/sonar_failure.py in 57a942a..HEAD); no tracked *.json fixtures; no secret material; #76 re-check confirmed (main validate.py differs only by windows.yml runs-on exception; tracked-*.json parsing unchanged); rulings (ceTaskId-only CE binding, push-mode binding, accepted-debt independence, injectable clock, identifier-only logging) all match code and P6; anti-pattern checklist 1-8 PASS; no blocking findings",
+        "WP02 round-2 fix; --force per status-file-guard precedent",
+        "Round-2 review passed: merge-ref binding fix correct. PR mode now requires head SHA present + ancestor of checked-out revision (git merge-base --is-ancestor; unanswerable -> fail closed); workspace HEAD == GITHUB_SHA in both modes; push after==GITHUB_SHA unchanged; all other binding fields untouched; event-pr.payload models merge-ref (head 7777 != checkout). Gates re-run independently: unittest 36 OK, check-tools rc=0, validate.py rc=0; red-first driver 24/24 RED + control GREEN incl. merge-ref-equality-regression plant; real git predicate proven locally (True/False/None + workspace HEAD). Frozen surfaces untouched (ci.yml/.github/sonar-project.properties empty diff); scope confined to owned files; AS5 passing path + identifier-only logging intact. Non-blocking: main() computes head_is_ancestor before the isinstance(pull, dict) guard, so a malformed non-dict pull_request event would traceback rather than record a refusal (still fail-closed; GitHub never emits that shape).",
+        "WP02 round-3; --force per status-file-guard precedent",
+        "Round-3 re-review passed: DM-6 fix verified — fudge counter counts only .java lines under sonar.sources/sonar.tests roots; roots unavailable fail closed; >=20 fail closed / <20 note unchanged; both modes share it. Re-ran: 40 tests OK, check-tools rc=0, validate.py rc=0, red-first 28/28 RED + control GREEN, mixed-diff FudgeCounter + CLI omitted-below-boundary green. Rounds 1+2 intact (merge-ref ancestry, workspace HEAD, AS5 identifier-only logging); frozen surfaces untouched; round-3 scope = owned ci/ files only. Non-blocking: numstat_path raises IndexError on paths containing both { and => outside a rename brace pair (demonstrated x=>y{z}.java) — uncaught traceback, exit still 1 so fail-closed direction preserved; guard the split in a follow-up. --force: status guard fought runtime-committed lane coordination state (status.json etc.), per contract precedent."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review": null,
+      "review_result": {
+        "feedback_path": "kitty-specs/promotion-gates-01MAYK8Z/tasks/WP02-promotion-check-hardening/review-cycle-5.md",
+        "reference": "review-cycle://promotion-gates-01MAYK8Z/WP02-promotion-check-hardening/review-cycle-5.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1473181,
+      "shell_pid_created_at": "1798470458.12",
+      "subtasks": {
+        "T005": "done",
+        "T006": "done",
+        "T007": "done",
+        "T008": "done",
+        "T009": "done",
+        "T010": "done",
+        "T011": "done"
+      }
+    },
+    "WP03": {
+      "actor": "user",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 1,
+      "lane": "approved",
+      "last_event_id": "01MAZ6J2BJ6901W8ESFJB4MYA0",
+      "last_transition_at": "2026-12-28T20:48:04.466494+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP03 complete",
+        "Review passed: export task + ci.yml export step + args wiring verified in lane-c @ 490435d (owned files only; frozen step name/shape, live gate, ruleset, sonar-project.properties untouched; no env-placeholder, no committed local paths). Red-first reproduced on scratch base (task not found); export re-run on JDK 25 scratch copy BUILD SUCCESSFUL, per-module counts 0/12, 2/16, 3/16, 130/148 with entry sets basename-md5-identical to probe files; P1 off-by-one reconciliation independently confirmed (wc -l undercount, no trailing newline; #49 still open, pre-49 dep set). Gates re-run green: actionlint clean, oasdiff OK, validate.py exit 0. GITHUB_OUTPUT handoff simulated: single-line key=value, names match scan-step outputs, same draft gate producer/consumer; sizes within MAX_ARG_STRLEN. Hosted DEBUG-resolution proof correctly deferred to WP05 per plan. Notes: issue-matrix verdicts #16=in-mission, #49=deferred-with-followup(BD-4) filled via agent issue-verdict (approval-guard prerequisite); --force used because runtime auto-rebase 005fff7 re-committed status files on lane-c and reviewer contract forbids the cleanup commit the guard suggests."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs/promotion-gates-01MAYK8Z/tasks/WP03-classpath-export-supply/review-cycle-1.md",
+        "reference": "review-cycle://promotion-gates-01MAYK8Z/WP03-classpath-export-supply/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1473181,
+      "shell_pid_created_at": "1798470458.12",
+      "subtasks": {
+        "T012": "done",
+        "T013": "done",
+        "T014": "done",
+        "T015": "done"
+      }
+    },
+    "WP04": {
+      "actor": "user",
+      "agent": "omp",
+      "agent_profile": "__resolved_profile_absent__",
+      "agent_profile_version": "__resolved_profile_version_absent__",
+      "force_count": 2,
+      "lane": "approved",
+      "last_event_id": "01MAZ8QH0D23GJHGE897VK32Z8",
+      "last_transition_at": "2026-12-28T21:26:00.461588+00:00",
+      "model": "__resolved_model_absent__",
+      "notes": [
+        "WP04 complete; --force per status-file-guard/classifier precedent (WP02/WP03)",
+        "Review passed: CHANGELOG Unreleased entry (#16, bold-lead style, link to README#maintainer-setup) and README gate wording describe only shipped WP02/WP03 behavior (fail-closed binding/freshness, gate conditions incl. new_violations, exportSonarClasspath, 20-line fudge boundary verified in ci/sonar.py + build.gradle + ci.yml); validate.py exit 0; keycheck clean; no #73/#76 duplication in origin/main; WP04 commit touches only owned files. --force past status-file guard per recorded precedent."
+      ],
+      "provider": "__resolved_provider_absent__",
+      "review_result": {
+        "feedback_path": "kitty-specs/promotion-gates-01MAYK8Z/tasks/WP04-contributor-guidance/review-cycle-1.md",
+        "reference": "review-cycle://promotion-gates-01MAYK8Z/WP04-contributor-guidance/review-cycle-1.md",
+        "reviewer": "user",
+        "verdict": "approved"
+      },
+      "role": "reviewer",
+      "shell_pid": 1473181,
+      "shell_pid_created_at": "1798470458.12",
+      "subtasks": {
+        "T016": "done",
+        "T017": "done",
+        "T018": "done"
+      }
+    },
+    "WP05": {
+      "actor": "omp",
+      "agent": "omp",
+      "agent_profile": "debugger-debbie",
+      "agent_profile_version": "1.0",
+      "force_count": 0,
+      "lane": "in_progress",
+      "last_event_id": "01MAZ90BNYM94NM8VKVPWYWYD1",
+      "last_transition_at": "2026-12-28T21:30:49.914758+00:00",
+      "model": "__resolved_model_absent__",
+      "provider": "__resolved_provider_absent__",
+      "role": "implementer",
+      "shell_pid": 1473181,
+      "shell_pid_created_at": "1798470458.12"
+    }
+  }
+}
