@@ -35,3 +35,5 @@ Use standard public runners. Set a metered Actions spending limit in billing whe
 Import the public project into SonarQube Cloud, confirm the organisation and project keys in `sonar-project.properties`, disable automatic analysis for CI scanning, and establish the main baseline. Configure a new-code gate with zero issues, all security hotspots reviewed, coverage at least 90% and duplication at most 3%. Set the Actions secret `SONAR_TOKEN` and variable `SONAR_ENABLED=true`. Limit write access to trusted maintainers. Require the latest verify check and review on main. Draft verification omits the remote analysis. Missing promotion evidence fails the ready build. Fork PRs run without credentials. A maintainer must review and carry a fork change onto a trusted branch for promotion. Never run untrusted code with tokens.
 
 The weekly portability job skips previously successful revisions. The manual [release workflow](docs/release.md) rehearses on main. Publication requires a reviewed tag and environment approval. The [expiry mutation diagnostic](tools/mutation/README.md) runs separately.
+
+T023 fork control — synthetic docs-only surface (never merge).
